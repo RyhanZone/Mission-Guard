@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MissionGuard</title>
+  <style>
+    body {
+      width: 280px;
+      margin: 0;
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 16px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      color: #cbd5e1;
+    }
+    .value {
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .error {
+      margin-top: 8px;
+      padding: 8px;
+      border-radius: 6px;
+      background: #450a0a;
+      color: #fecaca;
+      font-size: 12px;
+      display: none;
+      word-break: break-word;
+    }
+    button {
+      width: 100%;
+      margin-top: 12px;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+  </style>
+</head>
+<body>
+  <h1>MissionGuard</h1>
+  <div class="row">
+    <span>Protection:</span>
+    <span id="status-val" class="value">Loading...</span>
+  </div>
+  <div class="row">
+    <span>Blocked domains:</span>
+    <span id="count-val" class="value">-</span>
+  </div>
+  <div class="row">
+    <span>Last sync:</span>
+    <span id="sync-val" class="value">-</span>
+  </div>
+  <div id="error-box" class="error"></div>
+  <button id="sync-btn" type="button">Sync Settings Now</button>
+  <script src="popup.js"></script>
+</body>
+</html>

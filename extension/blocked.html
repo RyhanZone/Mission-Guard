@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MissionGuard — Navigation Interrupted</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0b0f17;
+      color: #f1f5f9;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      max-width: 480px;
+      padding: 32px;
+      background: #151c28;
+      border: 1px solid #2a3548;
+      border-radius: 12px;
+      text-align: center;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 22px;
+      color: #ffffff;
+    }
+    p {
+      margin: 0 0 24px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+    button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Navigation Interrupted</h1>
+    <p>
+      MissionGuard blocked this domain before the page loaded and notified the
+      desktop focus window.
+    </p>
+    <button id="close-tab-btn" type="button">Close This Tab</button>
+  </div>
+  <script src="blocked.js"></script>
+</body>
+</html>

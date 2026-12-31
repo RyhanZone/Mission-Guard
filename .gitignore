@@ -1,0 +1,37 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Packaging & build output
+build/
+dist/
+*.egg-info/
+
+# Local runtime databases, logs, and user configuration
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+settings.json
+
+# Machine-specific generated Native Messaging host files
+native_host/com.missionguard.host.json
+native_host/native_host_launcher.bat
+
+# Secrets and environment variables
+.env
+.env.*
+*.pem
+*.key
+*.pfx
