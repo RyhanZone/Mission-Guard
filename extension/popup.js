@@ -1,16 +1,20 @@
 async function renderState() {
   const data = await chrome.storage.local.get([
     "enabled",
+    "globalCount",
+    "personalCount",
     "blockedDomains",
     "lastSync",
     "lastError"
   ]);
 
   const enabled = data.enabled !== undefined ? Boolean(data.enabled) : true;
-  const domains = Array.isArray(data.blockedDomains) ? data.blockedDomains : [];
+  const globalCount = Number(data.globalCount || 0);
+  const personalCount = Number(data.personalCount || 0);
 
   document.getElementById("status-val").textContent = enabled ? "Enabled" : "Disabled";
-  document.getElementById("count-val").textContent = String(domains.length);
+  document.getElementById("global-val").textContent = String(globalCount);
+  document.getElementById("personal-val").textContent = String(personalCount);
   document.getElementById("sync-val").textContent = data.lastSync
     ? new Date(data.lastSync).toLocaleTimeString()
     : "Never";

@@ -2,138 +2,119 @@
 
 MissionGuard is a local-first Windows desktop application built with **Python**, **PySide6**, **Qt Multimedia**, and a **Chrome Manifest V3 Extension** connected via **Chrome Native Messaging**.
 
-When you attempt to visit a website matching your locally configured blocked-domain list in Google Chrome, MissionGuard immediately blocks the navigation before the destination page loads and launches a full-screen motivational MP4 video.
+When you attempt to visit a website matching the built-in **Global Blocklist** or your **Personal Blocklist** in Google Chrome, MissionGuard immediately blocks the navigation before the destination page loads and launches a full-screen motivational MP4 video, followed by a **"Return to Previous Task"** button.
 
 ---
 
 ## Architecture
 
 ```text
-[Google Chrome (MV3 Extension)]
-  ├── declarativeNetRequest: redirects blocked main-frame navigation -> /blocked.html (before page loads)
-  ├── webNavigation.onBeforeNavigate: detects blocked domain (main frame only)
+[Google Chrome (MV3 Extension: extension/)]
+  ├── declarativeNetRequest (requestDomains batches): redirects blocked main-frame navigation -> /blocked.html before load
+  ├── webNavigation.onBeforeNavigate: detects blocked hostname (main frame only, fast Set lookup)
   └── chrome.runtime.sendNativeMessage("com.missionguard.host", ...)
-            │
-            ▼ (4-byte length-prefixed JSON over stdin/stdout)
-[Native Messaging Host: native_host/native_host.py]
-  ├── get_config: reads %LOCALAPPDATA%\MissionGuard\settings.json
+            │  (4-byte length-prefixed JSON over stdin/stdout)
+            ▼
+[Native Messaging Host: native_host/native_host.py or MissionGuard.exe --native-host]
+  ├── get_config: merges Global Blocklist + Personal Blocklist and records sync_status.json
   └── blocked_navigation: forwards event to \\.\pipe\MissionGuardIPC
             │             (auto-launches MissionGuard in background if closed)
-            ▼ (Windows Named Pipe via QLocalServer)
+            ▼  (Windows Named Pipe via QLocalServer)
 [MissionGuard Desktop App: missionguard/app.py]
-  ├── FocusVideoWindow (PySide6 + Qt Multimedia): full-screen MP4 player + "Return to Previous Task"
-  ├── SettingsWindow: video selection, blocked domains, enable/disable, test playback, startup, logs
+  ├── FocusVideoWindow: full-screen MP4 player + deferred EndOfMedia -> "Return to Previous Task"
+  ├── SettingsWindow: 7-page anime-inspired dark UI (Dashboard, Protection, Global/Personal Blocklists, Video, App Settings, Diagnostics)
   ├── MissionGuardTray: keeps app running in Windows system tray when closed
   └── SQLite DiagnosticLogger: %LOCALAPPDATA%\MissionGuard\missionguard.db
 ```
 
 ---
 
-## Project Structure
+## Global vs. Personal Blocklist
 
-- `missionguard/app.py` — Main entry point, single-instance guard, tray & IPC wiring.
-- `missionguard/config.py` — Local `settings.json`, domain normalization, and SQLite `DiagnosticLogger`.
-- `missionguard/video_player.py` — Full-screen `QMediaPlayer` + `QVideoWidget` overlay with duplicate/cooldown protection and error fallback.
-- `missionguard/settings_window.py` — Minimal Settings Window (6 requested controls only).
-- `missionguard/ipc.py` — `QLocalServer` named-pipe server and pure-Python client.
-- `missionguard/startup.py` — `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` Windows startup integration.
-- `missionguard/tray.py` — Windows system tray icon and context menu.
-- `extension/` — Chrome Extension (Manifest V3): `manifest.json`, `background.js`, `blocked.html`, `popup.html`.
-- `native_host/` — `native_host.py` and `register_host.py` for Chrome Native Messaging.
-- `packaging/build_exe.ps1` — Optional PyInstaller build script.
-- `tests/` — Automated pytest suite for all phases.
+- **Built-in Global Blocklist** (`missionguard/data/global_blocklist.json`):
+  - **Source**: Curated subset derived from StevenBlack Unified Hosts (`porn` extension) & public adult-domain blocklists (`https://github.com/StevenBlack/hosts`).
+  - **License**: `MIT` | **Updated**: `2026-12-31`.
+  - **Coverage**: Provides broad baseline coverage of major adult websites, but no blocklist can guarantee coverage of every adult website on the internet.
+  - **Protection**: Read-only in the UI. Individual global entries cannot be edited or removed from the normal interface. Developers/administrators can update it via `scripts/update_global_blocklist.py` without touching personal entries.
+- **Personal Blocklist** (`%LOCALAPPDATA%\MissionGuard\settings.json`):
+  - Stored separately from the built-in dataset.
+  - Users can add, search/filter, and remove personal domains. Removing a personal entry never removes a matching protected global entry.
 
 ---
 
-## Setup Instructions
+## Setup & Installation
 
-### 1. Python Environment
+### Option A: Windows Installer (Recommended for Everyday Use)
+
+1. Run `MissionGuard-Setup.exe` (built into `dist\installer\MissionGuard-Setup.exe`).
+2. Launch **MissionGuard** from the Start Menu or Desktop shortcut.
+3. Load the Chrome Extension:
+   - Open `chrome://extensions` in Google Chrome and enable **Developer mode**.
+   - Click **Load unpacked** and select the `extension` folder (inside the install directory `_internal\extension`, or the repo's `extension` folder).
+   - Copy the 32-character **Extension ID**.
+4. In MissionGuard, go to **Application Settings -> Chrome Native Messaging Registration**, paste the Extension ID, and click **Register Native Host**.
+5. Click the MissionGuard icon in Chrome -> **Sync Settings Now**.
+
+### Option B: Run from Source (Development)
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\pip.exe install -r requirements.txt
-```
-
-### 2. Launch MissionGuard & Configure Settings
-
-```powershell
 .\.venv\Scripts\python.exe -m missionguard.app
 ```
 
-In the Settings Window:
-1. Click **Select Video...** and choose a local `.mp4` motivational video.
-2. Add one or more domains under **Blocked Domains** (e.g., `example.com`).
-3. Click **Test Video Playback** to verify full-screen playback and the **Return to Previous Task** button.
-4. Close the Settings Window — MissionGuard stays running in the Windows system tray.
-
-### 3. Install the Chrome Extension (Unpacked)
-
-1. Open Google Chrome and navigate to `chrome://extensions`.
-2. Enable **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select the `extension` folder inside this repository.
-4. Copy the 32-character **Extension ID** shown on the MissionGuard card.
-
-### 4. Register Chrome Native Messaging
-
-Run the registration script with your Extension ID:
+Register Native Messaging from CLI if preferred:
 
 ```powershell
 .\.venv\Scripts\python.exe native_host\register_host.py <YOUR_32_CHAR_EXTENSION_ID>
 ```
 
-This creates:
-- `native_host/native_host_launcher.bat`
-- `native_host/com.missionguard.host.json`
-- Registry key `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.missionguard.host`
-
-Then open the MissionGuard extension popup in Chrome and click **Sync Settings Now**.
-
 ---
 
-## Testing Steps
+## Building Standalone Executable & Installer
 
-### Automated Tests
+### 1. Build `MissionGuard.exe`
 
 ```powershell
-.\.venv\Scripts\pytest.exe -v
+powershell -ExecutionPolicy Bypass -File .\packaging\build_exe.ps1
 ```
 
-### Manual End-to-End Verification
+Output: `dist\MissionGuard\MissionGuard.exe`
 
-1. **Test Playback**: Open Settings -> click **Test Video Playback**. Confirm full-screen playback and click **Return to Previous Task** when finished.
-2. **Test Chrome Blocking**: With MissionGuard running (or even closed — Native Messaging will auto-start it), navigate to a blocked domain (e.g. `https://example.com`) in Chrome.
-   - Chrome should immediately redirect the tab to MissionGuard's local `blocked.html` before the destination page loads.
-   - MissionGuard should open the full-screen motivational video.
-3. **Test Duplicate Prevention**: Rapidly open two tabs to a blocked domain. Only one video window should appear (the second is logged as `interruption_debounced`).
-4. **Test Missing Video Handling**: Temporarily rename or clear the video path, then click **Test Video Playback**. MissionGuard should display a clear full-screen fallback message with **Return to Previous Task** and **Open Settings** buttons.
-5. **Test System Tray & Startup**: Close the Settings window and verify the MissionGuard icon remains in the Windows system tray. Toggle **Start with Windows** and verify `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\MissionGuard`.
+### 2. Build `MissionGuard-Setup.exe` (Requires Inno Setup 6)
 
----
+```powershell
+& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" .\packaging\MissionGuard.iss
+```
 
-## Privacy & Reliability
-
-- **100% Local**: No telemetry, no cloud sync, no external servers.
-- **Minimal Data**: The Chrome extension only sends the matched hostname (`domain` and `matched_rule`) to the local Native Messaging host — never full URL paths, query strings, cookies, passwords, or form contents.
-- **Non-Destructive**: Never terminates the Chrome process or unrelated applications.
+Output: `dist\installer\MissionGuard-Setup.exe`
 
 ---
 
-## Limitations of Domain-Based Detection
+## Privacy & Limitations
 
-1. **Google Chrome Only**: This extension runs in Google Chrome (and Chromium browsers where the same Native Messaging registry key is configured). Other browsers (Firefox, Edge without registration) are not intercepted.
-2. **Incognito Mode**: Chrome disables extensions in Incognito windows by default unless you explicitly enable **"Allow in Incognito"** in `chrome://extensions` -> MissionGuard -> **Details**.
-3. **Domain Rules Only**: Detection matches explicit hostnames and their subdomains (e.g., `example.com` matches `example.com` and `www.example.com`). Direct IP addresses, non-HTTP protocols, or desktop apps outside Chrome are not matched.
-4. **Redirect / Cache**: Previously cached service workers on a site may occasionally respond before `webNavigation` fires; `declarativeNetRequest` blocks the main-frame network request before loading.
+- **100% Local**: Settings (`settings.json`), sync state (`sync_status.json`), and diagnostic logs (`missionguard.db`) are stored locally in `%LOCALAPPDATA%\MissionGuard\` and preserved across upgrades.
+- **Minimal Data**: Chrome only sends the matched hostname (`domain` and `matched_rule`) — never full URL paths, query strings, cookies, passwords, or form contents.
+- **Limitations**:
+  - Applies only to Google Chrome (and requires **Allow in Incognito** in `chrome://extensions` if you want Incognito windows covered).
+  - An ordinary unpacked Chrome extension can be disabled or removed by a user in `chrome://extensions/`. MissionGuard detects disconnection honestly via Native Messaging sync health rather than applying hidden system-wide browser policies.
+  - Domain rules match hostnames and subdomains; direct IP addresses or other browsers are not covered.
 
 ---
 
-## Troubleshooting
+## Release Readiness Test Matrix
 
-- **Extension popup shows `Native host: Specified native messaging host not found`**:
-  - Re-run `.\.venv\Scripts\python.exe native_host\register_host.py <EXTENSION_ID>` and restart Chrome.
-- **Extension popup shows `Access to the specified native messaging host is forbidden`**:
-  - The Extension ID in `native_host/com.missionguard.host.json` does not match the ID in `chrome://extensions`. Re-run `register_host.py` with the exact ID.
-- **Video window opens but shows a codec or playback error**:
-  - Ensure the file is a standard H.264/AAC `.mp4` supported by Windows Media Foundation / Qt Multimedia.
-- **Settings changes don't take effect in Chrome immediately**:
-  - The extension syncs automatically every 1 minute and on Chrome startup. Open the MissionGuard extension popup and click **Sync Settings Now** to sync immediately.
+### Automated Tests (`.\.venv\Scripts\pytest.exe -v`)
+
+- **Configuration & Logging** (`tests/test_config.py`): Domain normalization/validation, `settings.json` roundtrip, SQLite `DiagnosticLogger`.
+- **Video Player & UI** (`tests/test_phase1_ui.py`, `tests/test_phase5_ui_redesign.py`): Missing video fallback, duplicate/cooldown debouncing, deferred `EndOfMedia` & error handling, 7-page redesigned UI, read-only Global Blocklist, Personal Blocklist add/filter/remove.
+- **Blocklists & Native Messaging** (`tests/test_phase3_blocklist.py`, `tests/test_phase3_native_messaging.py`): Global dataset loading, subdomain matching, 4-byte Native Messaging framing, `get_config` merging, live Windows named-pipe IPC roundtrip.
+- **Health, Tray & Startup** (`tests/test_phase4_health.py`, `tests/test_phase4_startup_tray.py`): Extension/host health inspection, tray state toggle, startup command generation, extension ID validation.
+
+### Manual Verification Checklist
+
+- [ ] Load `extension/` unpacked in Chrome, register Extension ID, click **Sync Settings Now**, and verify **Connected** status on Dashboard.
+- [ ] Navigate to a Global Blocklist domain and a Personal Blocklist domain in Chrome; verify page is blocked before load and MP4 plays full-screen.
+- [ ] Verify **"Return to Previous Task"** appears after playback ends without freezing.
+- [ ] Test **Start with Windows** across a Windows sign-out/reboot.
+- [ ] Run `MissionGuard-Setup.exe`, verify Start Menu shortcut, upgrade preservation of `%LOCALAPPDATA%\MissionGuard\`, and clean uninstall.

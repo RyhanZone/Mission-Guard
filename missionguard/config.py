@@ -140,9 +140,7 @@ class DiagnosticLogger:
         self._init_db()
 
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path, timeout=1.0)
-        conn.execute("PRAGMA journal_mode=WAL")
-        return conn
+        return sqlite3.connect(self.db_path, timeout=1.0)
 
     def _init_db(self) -> None:
         with closing(self._connect()) as conn:

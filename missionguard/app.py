@@ -6,6 +6,11 @@ import argparse
 import os
 import sys
 
+if "--native-host" in sys.argv:
+    from native_host.native_host import main as _native_host_main
+
+    raise SystemExit(_native_host_main())
+
 from PySide6.QtWidgets import QApplication
 
 from missionguard import APP_NAME

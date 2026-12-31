@@ -49,11 +49,11 @@ def test_handle_message_get_config_and_disabled(tmp_path: Path):
     logger = DiagnosticLogger(data_dir=tmp_path)
 
     cfg = handle_message({"type": "get_config"}, config_store=store, logger=logger)
-    assert cfg == {
-        "ok": True,
-        "enabled": False,
-        "blocked_domains": ["example.com"],
-    }
+    assert cfg["ok"] is True
+    assert cfg["enabled"] is False
+    assert cfg["personal_domains"] == ["example.com"]
+    assert "example.com" in cfg["blocked_domains"]
+    assert len(cfg["global_domains"]) > 0
 
     nav = handle_message(
         {"type": "blocked_navigation", "domain": "example.com", "matched_rule": "example.com"},

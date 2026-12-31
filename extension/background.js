@@ -1,50 +1,53 @@
 const HOST_NAME = "com.missionguard.host";
 const SYNC_ALARM_NAME = "missionguard-config-sync";
+const DOMAINS_PER_RULE = 500;
 
 /**
- * Check if a hostname matches a configured domain rule (exact or subdomain).
+ * Match a hostname against a Set of normalized domains (exact or subdomain).
  */
-function findMatchingRule(hostname, blockedDomains) {
-  const host = hostname.toLowerCase();
-  for (const rule of blockedDomains) {
-    const d = rule.toLowerCase();
-    if (host === d || host.endsWith("." + d)) {
-      return d;
+function findMatchingRule(hostname, domainSet) {
+  const parts = hostname.toLowerCase().replace(/\.+$/, "").split(".");
+  for (let i = 0; i < parts.length - 1; i++) {
+    const candidate = parts.slice(i).join(".");
+    if (domainSet.has(candidate)) {
+      return candidate;
     }
   }
   return null;
 }
 
 /**
- * Update Chrome declarativeNetRequest dynamic rules to block matching main-frame
- * navigations before the destination page loads.
+ * Update Chrome declarativeNetRequest dynamic rules using requestDomains batches
+ * so both global and personal domains (plus subdomains) are blocked before load.
  */
 async function updateBlockingRules(enabled, blockedDomains) {
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = existing.map((r) => r.id);
 
   const addRules = [];
-  if (enabled && Array.isArray(blockedDomains)) {
-    blockedDomains.forEach((domain, index) => {
+  if (enabled && Array.isArray(blockedDomains) && blockedDomains.length > 0) {
+    for (let i = 0; i < blockedDomains.length; i += DOMAINS_PER_RULE) {
+      const batch = blockedDomains.slice(i, i + DOMAINS_PER_RULE);
       addRules.push({
-        id: index + 1,
+        id: Math.floor(i / DOMAINS_PER_RULE) + 1,
         priority: 1,
         action: {
           type: "redirect",
           redirect: { extensionPath: "/blocked.html" }
         },
         condition: {
-          urlFilter: `||${domain}^`,
+          requestDomains: batch,
           resourceTypes: ["main_frame"]
         }
       });
-    });
+    }
   }
 
   await chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds,
     addRules
   });
+  return addRules.length;
 }
 
 async function updateBadge(enabled, hasError) {
@@ -55,13 +58,25 @@ async function updateBadge(enabled, hasError) {
   }
   await chrome.action.setBadgeText({ text: enabled ? "ON" : "OFF" });
   await chrome.action.setBadgeBackgroundColor({
-    color: enabled ? "#2563eb" : "#64748b"
+    color: enabled ? "#dc2626" : "#64748b"
   });
 }
 
+async function reportSyncStatus(ok, error = "") {
+  try {
+    await chrome.runtime.sendNativeMessage(HOST_NAME, {
+      type: "sync_status",
+      ok,
+      error
+    });
+  } catch {
+    // Native host unreachable; already recorded in chrome.storage.local
+  }
+}
+
 /**
- * Pull latest enabled flag and blocked_domains from the local Python app
- * via Chrome Native Messaging.
+ * Pull latest enabled flag, global_domains, and personal_domains from the local
+ * Python app via Chrome Native Messaging.
  */
 async function syncConfigFromHost() {
   try {
@@ -73,26 +88,48 @@ async function syncConfigFromHost() {
     }
 
     const enabled = Boolean(response.enabled);
+    const globalDomains = Array.isArray(response.global_domains)
+      ? response.global_domains
+      : [];
+    const personalDomains = Array.isArray(response.personal_domains)
+      ? response.personal_domains
+      : [];
     const blockedDomains = Array.isArray(response.blocked_domains)
       ? response.blocked_domains
-      : [];
+      : [...new Set([...globalDomains, ...personalDomains])];
+
+    const ruleCount = await updateBlockingRules(enabled, blockedDomains);
 
     await chrome.storage.local.set({
       enabled,
+      globalCount: globalDomains.length,
+      personalCount: personalDomains.length,
       blockedDomains,
+      ruleCount,
       lastSync: new Date().toISOString(),
-      lastError: ""
+      lastError: "",
+      syncOk: true
     });
 
-    await updateBlockingRules(enabled, blockedDomains);
     await updateBadge(enabled, false);
+    await reportSyncStatus(true);
 
-    return { ok: true, enabled, blockedDomains };
+    return {
+      ok: true,
+      enabled,
+      globalCount: globalDomains.length,
+      personalCount: personalDomains.length,
+      blockedDomains
+    };
   } catch (err) {
     const message = err?.message || String(err);
     const { enabled = true } = await chrome.storage.local.get("enabled");
-    await chrome.storage.local.set({ lastError: message });
+    await chrome.storage.local.set({
+      lastError: message,
+      syncOk: false
+    });
     await updateBadge(enabled, true);
+    await reportSyncStatus(false, message);
     return { ok: false, error: message };
   }
 }
@@ -144,7 +181,8 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
     return;
   }
 
-  const matchedRule = findMatchingRule(hostname, blockedDomains);
+  const domainSet = new Set(blockedDomains.map((d) => String(d).toLowerCase()));
+  const matchedRule = findMatchingRule(hostname, domainSet);
   if (!matchedRule) {
     return;
   }

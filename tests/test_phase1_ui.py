@@ -75,6 +75,7 @@ def test_video_window_end_of_media_and_error(qapp, tmp_path: Path):
 
     # Simulate playback error on a fresh trigger
     win.dismiss()
+    qapp.processEvents()
     assert win.trigger(str(dummy_mp4), domain="example.com", is_test=True) is True
     win._on_player_error(QMediaPlayer.Error.FormatError, "Unsupported format")
     qapp.processEvents()
@@ -82,6 +83,7 @@ def test_video_window_end_of_media_and_error(qapp, tmp_path: Path):
     assert win._settings_btn.isVisible() is True
 
     win.dismiss()
+    qapp.processEvents()
 
 
 def test_settings_window_controls(qapp, tmp_path: Path):

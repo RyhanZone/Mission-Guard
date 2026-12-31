@@ -7,11 +7,11 @@ length-prefixed JSON responses to stdout. Keeps everything local.
 from __future__ import annotations
 
 import json
-import os
 import struct
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +20,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from missionguard.blocklist import GlobalBlocklistStore, merge_effective_domains
 from missionguard.config import ConfigStore, DiagnosticLogger
 from missionguard.ipc import send_ipc_message
 
@@ -48,11 +49,40 @@ def write_native_message(message: dict[str, Any], stream=None) -> None:
     buf.flush()
 
 
+def _write_sync_status(
+    data_dir: Path,
+    ok: bool,
+    global_count: int,
+    personal_count: int,
+    effective_count: int,
+    error: str = "",
+) -> None:
+    status_path = data_dir / "sync_status.json"
+    payload = {
+        "last_sync_at": datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M:%S"),
+        "last_sync_epoch": time.time(),
+        "ok": ok,
+        "global_count": global_count,
+        "personal_count": personal_count,
+        "effective_count": effective_count,
+        "error": error,
+    }
+    tmp = status_path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    tmp.replace(status_path)
+
+
 def _launch_desktop_app_hidden() -> bool:
     """Start the MissionGuard desktop app in the background if not running."""
-    python_exe = Path(sys.executable)
-    pythonw = python_exe.with_name("pythonw.exe")
-    exe = str(pythonw if pythonw.exists() else python_exe)
+    if getattr(sys, "frozen", False):
+        cmd = [str(Path(sys.executable).resolve()), "--hidden"]
+        cwd = str(Path(sys.executable).resolve().parent)
+    else:
+        python_exe = Path(sys.executable)
+        pythonw = python_exe.with_name("pythonw.exe")
+        exe = str(pythonw if pythonw.exists() else python_exe)
+        cmd = [exe, "-m", "missionguard.app", "--hidden"]
+        cwd = str(PROJECT_ROOT)
 
     creationflags = 0
     if sys.platform == "win32":
@@ -63,8 +93,8 @@ def _launch_desktop_app_hidden() -> bool:
 
     try:
         subprocess.Popen(
-            [exe, "-m", "missionguard.app", "--hidden"],
-            cwd=str(PROJECT_ROOT),
+            cmd,
+            cwd=cwd,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -79,20 +109,54 @@ def handle_message(
     msg: dict[str, Any],
     config_store: ConfigStore | None = None,
     logger: DiagnosticLogger | None = None,
+    global_store: GlobalBlocklistStore | None = None,
     auto_launch: bool = True,
 ) -> dict[str, Any]:
     """Process one Native Messaging request and return a response dict."""
     store = config_store or ConfigStore()
     diag = logger or DiagnosticLogger(data_dir=store.data_dir)
+    g_store = global_store or GlobalBlocklistStore()
     msg_type = msg.get("type")
 
     if msg_type == "get_config":
         settings = store.load()
+        global_domains = list(g_store.domains)
+        personal_domains = list(settings.blocked_domains)
+        effective_domains = merge_effective_domains(global_domains, personal_domains)
+        _write_sync_status(
+            store.data_dir,
+            ok=True,
+            global_count=len(global_domains),
+            personal_count=len(personal_domains),
+            effective_count=len(effective_domains),
+        )
         return {
             "ok": True,
             "enabled": settings.enabled,
-            "blocked_domains": settings.blocked_domains,
+            "global_domains": global_domains,
+            "personal_domains": personal_domains,
+            "blocked_domains": effective_domains,
+            "global_updated_at": g_store.metadata.updated_at,
         }
+
+    if msg_type == "sync_status":
+        ok = bool(msg.get("ok", False))
+        error = str(msg.get("error", ""))
+        settings = store.load()
+        global_domains = list(g_store.domains)
+        personal_domains = list(settings.blocked_domains)
+        effective_domains = merge_effective_domains(global_domains, personal_domains)
+        _write_sync_status(
+            store.data_dir,
+            ok=ok,
+            global_count=len(global_domains),
+            personal_count=len(personal_domains),
+            effective_count=len(effective_domains),
+            error=error,
+        )
+        if not ok and error:
+            diag.log("error", "extension_rule_sync_failed", error)
+        return {"ok": True}
 
     if msg_type == "blocked_navigation":
         settings = store.load()
@@ -120,7 +184,6 @@ def handle_message(
                 "Desktop app was not running; launching MissionGuard in background.",
             )
             if _launch_desktop_app_hidden():
-                # Give PySide6 app up to 5 seconds to initialize its QLocalServer
                 deadline = time.monotonic() + 5.0
                 while time.monotonic() < deadline and reply is None:
                     reply = send_ipc_message(ipc_payload, timeout_seconds=0.3)
