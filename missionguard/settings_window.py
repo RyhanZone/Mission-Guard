@@ -1,4 +1,4 @@
-"""Redesigned anime-inspired dark Settings & Dashboard Window for MissionGuard."""
+"""MissionGuard dark coral desktop interface matching missionguard-ui.html."""
 
 from __future__ import annotations
 
@@ -34,7 +34,11 @@ from missionguard.config import (
 )
 from missionguard.health import inspect_integration_health
 from missionguard.theme import (
+    ACCENT_CORAL,
     APP_STYLESHEET,
+    COLOR_ERROR,
+    COLOR_SUCCESS,
+    COLOR_WARNING,
     AnimatedToggleSwitch,
     AtmosphericCanvas,
     HoverButton,
@@ -46,7 +50,7 @@ from native_host.register_host import register_native_host
 
 
 class SettingsWindow(QMainWindow):
-    """Main MissionGuard desktop window with 7 sidebar pages and live health reporting."""
+    """Main MissionGuard desktop window with 6 sidebar screens and real state."""
 
     test_playback_requested = Signal()
     settings_changed = Signal(object)
@@ -67,8 +71,8 @@ class SettingsWindow(QMainWindow):
         self._settings: AppSettings = self._config_store.load()
 
         self.setWindowTitle("MissionGuard")
-        self.setMinimumSize(1020, 660)
-        self.resize(1140, 720)
+        self.setMinimumSize(980, 650)
+        self.resize(1160, 740)
 
         root_canvas = AtmosphericCanvas()
         root_canvas.setObjectName("RootCanvas")
@@ -83,21 +87,26 @@ class SettingsWindow(QMainWindow):
 
         right_panel = QWidget()
         right_layout = QVBoxLayout(right_panel)
-        right_layout.setContentsMargins(24, 20, 24, 20)
-        right_layout.setSpacing(16)
+        right_layout.setContentsMargins(0, 0, 0, 0)
+        right_layout.setSpacing(0)
 
-        right_layout.addLayout(self._build_top_header())
+        right_layout.addWidget(self._build_top_header())
+
+        content_wrap = QWidget()
+        content_layout = QVBoxLayout(content_wrap)
+        content_layout.setContentsMargins(28, 20, 28, 24)
+        content_layout.setSpacing(0)
 
         self._pages = QStackedWidget()
         self._pages.addWidget(self._build_dashboard_page())
         self._pages.addWidget(self._build_protection_page())
-        self._pages.addWidget(self._build_global_blocklist_page())
         self._pages.addWidget(self._build_personal_blocklist_page())
         self._pages.addWidget(self._build_video_page())
         self._pages.addWidget(self._build_app_settings_page())
         self._pages.addWidget(self._build_diagnostics_page())
 
-        right_layout.addWidget(self._pages, stretch=1)
+        content_layout.addWidget(self._pages, stretch=1)
+        right_layout.addWidget(content_wrap, stretch=1)
         shell_layout.addWidget(right_panel, stretch=1)
 
         self.setStyleSheet(APP_STYLESHEET)
@@ -109,65 +118,69 @@ class SettingsWindow(QMainWindow):
     def _build_sidebar(self) -> QWidget:
         sidebar = QWidget()
         sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(236)
+        sidebar.setFixedWidth(214)
         layout = QVBoxLayout(sidebar)
-        layout.setContentsMargins(16, 20, 16, 16)
-        layout.setSpacing(6)
+        layout.setContentsMargins(12, 22, 12, 18)
+        layout.setSpacing(4)
 
-        # Logo + Brand Header
         brand_row = QHBoxLayout()
+        brand_row.setContentsMargins(6, 0, 6, 0)
         brand_row.setSpacing(10)
         logo_lbl = QLabel()
-        logo_lbl.setPixmap(make_icon("shield", "#ef4444", 26).pixmap(26, 26))
+        logo_lbl.setPixmap(make_icon("shield", ACCENT_CORAL, 28).pixmap(28, 28))
         brand_text = QVBoxLayout()
         brand_text.setSpacing(1)
         brand_title = QLabel("MissionGuard")
-        brand_title.setStyleSheet("font-size: 17px; font-weight: 700; color: #ffffff;")
+        brand_title.setStyleSheet("font-size: 15px; font-weight: 700; color: #F5F5F5;")
         brand_sub = QLabel("STAY VIGILANT")
-        brand_sub.setStyleSheet("font-size: 9px; font-weight: 700; letter-spacing: 1.5px; color: #ef4444;")
+        brand_sub.setStyleSheet("font-size: 9px; font-weight: 600; letter-spacing: 1.4px; color: #777D83;")
         brand_text.addWidget(brand_title)
         brand_text.addWidget(brand_sub)
         brand_row.addWidget(logo_lbl)
         brand_row.addLayout(brand_text, stretch=1)
         layout.addLayout(brand_row)
-        layout.addSpacing(14)
+        layout.addSpacing(22)
 
         self._nav_buttons: list[NavButton] = []
         nav_items = [
-            ("Dashboard", "System Monitor & Focus Guard", "dashboard"),
-            ("Website Protection", "Blocking & Chrome Sync Controls", "globe"),
-            ("Global Blocklist", "Built-in Protected Adult-Domain Dataset", "lock"),
-            ("Personal Blocklist", "Custom User-Managed Domains", "shield"),
-            ("Video Settings", "Local Motivational MP4 Interruption", "video"),
-            ("Application Settings", "Startup, Tray & Extension Registration", "settings"),
-            ("Diagnostics && About", "Logs, Health & Privacy Guarantees", "info"),
+            ("Dashboard", "Your focus at a glance", "dashboard"),
+            ("Website Protection", "Built-in global domains", "globe"),
+            ("Personal Blocklist", "Sites you choose to block", "list"),
+            ("Video Settings", "Your interruption video", "video"),
+            ("Application Settings", "How the app behaves", "settings"),
+            ("Diagnostics && About", "Component status and help", "info"),
         ]
         self._page_meta = [(t, s) for t, s, _ in nav_items]
 
         for idx, (label, _, icon_kind) in enumerate(nav_items):
-            btn = NavButton(label, icon=make_icon(icon_kind, "#cbd5e1", 16))
+            btn = NavButton(label, icon=make_icon(icon_kind, "#A6A9AD", 16))
             btn.clicked.connect(lambda _=False, i=idx: self._switch_page(i))
-            if icon_kind == "lock":
-                btn.set_badge("LOCK")
             self._nav_buttons.append(btn)
             layout.addWidget(btn)
 
         layout.addStretch(1)
 
-        self._sidebar_service_label = QLabel(f"●  Service: Running  •  v{__version__}")
-        self._sidebar_service_label.setStyleSheet("font-size: 11px; color: #4ade80; font-weight: 600;")
+        self._sidebar_service_label = QLabel(f"●  Service running\n    Version {__version__}")
+        self._sidebar_service_label.setStyleSheet(
+            "font-size: 11px; color: #777D83; padding: 0 8px; line-height: 1.4;"
+        )
         layout.addWidget(self._sidebar_service_label)
         return sidebar
 
-    def _build_top_header(self) -> QHBoxLayout:
-        header = QHBoxLayout()
-        header.setSpacing(10)
+    def _build_top_header(self) -> QWidget:
+        header_widget = QWidget()
+        header_widget.setObjectName("TopHeader")
+        header_widget.setFixedHeight(74)
+        header = QHBoxLayout(header_widget)
+        header.setContentsMargins(28, 0, 28, 0)
+        header.setSpacing(14)
 
         title_col = QVBoxLayout()
         title_col.setSpacing(2)
+        title_col.setAlignment(Qt.AlignmentFlag.AlignVCenter)
         self._page_title_label = QLabel("Dashboard")
         self._page_title_label.setProperty("role", "page-title")
-        self._page_subtitle_label = QLabel("System Monitor & Focus Guard")
+        self._page_subtitle_label = QLabel("Your focus at a glance")
         self._page_subtitle_label.setProperty("role", "page-subtitle")
         title_col.addWidget(self._page_title_label)
         title_col.addWidget(self._page_subtitle_label)
@@ -175,43 +188,40 @@ class SettingsWindow(QMainWindow):
         header.addLayout(title_col)
         header.addStretch(1)
 
-        self._pill_extension = self._make_pill("Chrome Extension • Checking...")
-        self._pill_host = self._make_pill("Native Host • Checking...")
-        self._pill_mode = self._make_pill("Protected Mode • ACTIVE")
+        self._pill_extension = self._make_pill("●  Chrome Extension · Checking")
+        self._pill_host = self._make_pill("●  Native Host · Checking")
+        self._pill_mode = self._make_pill("●  Protection · Active")
 
         settings_shortcut = HoverButton()
-        settings_shortcut.setIcon(make_icon("settings", "#e2e8f0", 16))
+        settings_shortcut.setIcon(make_icon("settings", "#A6A9AD", 16))
         settings_shortcut.setIconSize(QSize(16, 16))
-        settings_shortcut.setFixedSize(34, 30)
-        settings_shortcut.setToolTip("Open Application Settings")
-        settings_shortcut.clicked.connect(lambda: self._switch_page(5))
+        settings_shortcut.setFixedSize(34, 32)
+        settings_shortcut.setToolTip("Open application settings")
+        settings_shortcut.clicked.connect(lambda: self._switch_page(4))
 
         header.addWidget(self._pill_extension)
         header.addWidget(self._pill_host)
         header.addWidget(self._pill_mode)
         header.addWidget(settings_shortcut)
-        return header
+        return header_widget
 
     @staticmethod
     def _make_pill(text: str) -> QLabel:
         pill = QLabel(text)
-        pill.setStyleSheet(
-            "padding: 5px 11px; border-radius: 13px; font-size: 11px; font-weight: 600; "
-            "background-color: rgba(24, 14, 18, 0.88); border: 1px solid rgba(148, 163, 184, 0.3);"
-        )
+        pill.setStyleSheet("font-size: 11px; color: #A6A9AD; padding: 4px 8px;")
         return pill
 
-    def _set_pill_style(self, pill: QLabel, text: str, ok: bool, warn: bool = False) -> None:
-        pill.setText(text)
-        if ok:
-            border, fg, bg = "rgba(34, 197, 94, 0.55)", "#86efac", "rgba(20, 83, 45, 0.42)"
-        elif warn:
-            border, fg, bg = "rgba(234, 179, 8, 0.55)", "#fde047", "rgba(113, 63, 18, 0.42)"
-        else:
-            border, fg, bg = "rgba(239, 68, 68, 0.55)", "#fca5a5", "rgba(127, 29, 29, 0.42)"
+    def _set_pill_style(self, pill: QLabel, text: str, status: str) -> None:
+        dot_color = {
+            "ok": COLOR_SUCCESS,
+            "warn": COLOR_WARNING,
+            "err": COLOR_ERROR,
+        }.get(status, "#777D83")
+        pill.setText(f"●  {text}")
         pill.setStyleSheet(
-            f"padding: 5px 11px; border-radius: 13px; font-size: 11px; font-weight: 600; "
-            f"background-color: {bg}; border: 1px solid {border}; color: {fg};"
+            f"font-size: 11px; font-weight: 500; color: #F5F5F5; padding: 4px 10px; "
+            f"border-radius: 12px; background-color: rgba(36, 40, 45, 0.85); "
+            f"border: 1px solid rgba(255, 255, 255, 0.09); border-left: 3px solid {dot_color};"
         )
 
     def _build_dashboard_page(self) -> QWidget:
@@ -224,212 +234,171 @@ class SettingsWindow(QMainWindow):
         container = QWidget()
         container.setStyleSheet("background: transparent;")
         layout = QVBoxLayout(container)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(14)
 
-        # Hero Protection Status Card
+        # 1. Hero Protection Card (with Ronin artwork inside)
         hero = make_card(hero=True)
         hero_layout = QHBoxLayout(hero)
-        hero_layout.setContentsMargins(20, 16, 20, 16)
-        hero_layout.setSpacing(16)
+        hero_layout.setContentsMargins(26, 22, 26, 22)
+        hero_layout.setSpacing(20)
 
         hero_text_col = QVBoxLayout()
         hero_text_col.setSpacing(4)
-        kicker = QLabel("PROTECTION PROTOCOL")
-        kicker.setProperty("role", "section-kicker")
-        self._dash_hero_title = QLabel("PROTECTION ACTIVE — Guardian Protocol Engaged")
-        self._dash_hero_title.setStyleSheet("font-size: 18px; font-weight: 700; color: #ffffff;")
-        self._dash_hero_sub = QLabel("Click switch to pause protection • Blocked domains are intercepted before loading")
-        self._dash_hero_sub.setProperty("role", "muted")
-        hero_text_col.addWidget(kicker)
+        self._dash_hero_title = QLabel("Protection active")
+        self._dash_hero_title.setStyleSheet("font-size: 30px; font-weight: 600; color: #F5F5F5;")
+        self._dash_hero_sub = QLabel("Guardian Protocol Engaged")
+        self._dash_hero_sub.setStyleSheet("font-size: 13px; font-weight: 600; color: #FF8A65;")
+        self._dash_hero_desc = QLabel(
+            "Blocked sites are interrupted in Chrome and your chosen motivational video plays."
+        )
+        self._dash_hero_desc.setProperty("role", "secondary")
         hero_text_col.addWidget(self._dash_hero_title)
         hero_text_col.addWidget(self._dash_hero_sub)
+        hero_text_col.addWidget(self._dash_hero_desc)
 
-        toggle_col = QHBoxLayout()
-        toggle_col.setSpacing(10)
-        self._dash_toggle_state_lbl = QLabel("ACTIVE")
-        self._dash_toggle_state_lbl.setStyleSheet("font-size: 12px; font-weight: 700; color: #fca5a5;")
+        hero_right = QVBoxLayout()
+        hero_right.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_right.setSpacing(6)
         self._dash_toggle_switch = AnimatedToggleSwitch()
         self._dash_toggle_switch.toggled.connect(self._on_hero_switch_toggled)
-        toggle_col.addWidget(self._dash_toggle_state_lbl)
-        toggle_col.addWidget(self._dash_toggle_switch)
+        self._dash_toggle_state_lbl = QLabel("ACTIVE")
+        self._dash_toggle_state_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._dash_toggle_state_lbl.setStyleSheet("font-size: 10px; font-weight: 700; color: #FF8A65;")
+        hero_right.addWidget(self._dash_toggle_switch, alignment=Qt.AlignmentFlag.AlignCenter)
+        hero_right.addWidget(self._dash_toggle_state_lbl, alignment=Qt.AlignmentFlag.AlignCenter)
 
         hero_layout.addLayout(hero_text_col, stretch=1)
-        hero_layout.addLayout(toggle_col)
+        hero_layout.addLayout(hero_right)
         layout.addWidget(hero)
 
-        # Two-column dashboard grid matching Image 2
-        columns = QHBoxLayout()
-        columns.setSpacing(14)
+        # 2. Three Real Metric Cards Row (c4 / c4 / c4)
+        metrics_row = QHBoxLayout()
+        metrics_row.setSpacing(14)
 
-        left_col = QVBoxLayout()
-        left_col.setSpacing(14)
+        personal_card = make_card()
+        p_layout = QVBoxLayout(personal_card)
+        p_layout.setContentsMargins(18, 16, 18, 16)
+        p_layout.setSpacing(4)
+        p_lbl = QLabel("Personal domains")
+        p_lbl.setProperty("role", "secondary")
+        self._dash_personal_count = QLabel("0")
+        self._dash_personal_count.setProperty("role", "stat-number")
+        p_meta = QLabel("Managed by you")
+        p_meta.setProperty("role", "muted")
+        p_layout.addWidget(p_lbl)
+        p_layout.addWidget(self._dash_personal_count)
+        p_layout.addWidget(p_meta)
 
-        # Browser Integration Card
-        integ_card = make_card()
-        integ_layout = QVBoxLayout(integ_card)
-        integ_layout.setContentsMargins(18, 16, 18, 16)
-        integ_layout.setSpacing(8)
-        integ_title = QLabel("Browser Integration")
-        integ_title.setProperty("role", "card-title")
-        self._dash_ext_label = QLabel("Chrome Extension (MV3) • Checking...")
-        self._dash_host_label = QLabel("Native Messaging Host • Checking...")
-        self._dash_sync_label = QLabel("Last Sync: Never")
-        self._dash_sync_label.setProperty("role", "muted")
-        self._dash_recovery_label = QLabel("")
-        self._dash_recovery_label.setWordWrap(True)
-        self._dash_recovery_label.setStyleSheet("color: #fca5a5; font-size: 12px;")
-
-        integ_btn_row = QHBoxLayout()
-        refresh_health_btn = HoverButton("Refresh Status")
-        refresh_health_btn.clicked.connect(self.refresh_health)
-        open_setup_btn = HoverButton("Integration Setup")
-        open_setup_btn.clicked.connect(lambda: self._switch_page(5))
-        integ_btn_row.addWidget(refresh_health_btn)
-        integ_btn_row.addWidget(open_setup_btn)
-        integ_btn_row.addStretch(1)
-
-        integ_layout.addWidget(integ_title)
-        integ_layout.addWidget(self._dash_ext_label)
-        integ_layout.addWidget(self._dash_host_label)
-        integ_layout.addWidget(self._dash_sync_label)
-        integ_layout.addWidget(self._dash_recovery_label)
-        integ_layout.addStretch(1)
-        integ_layout.addLayout(integ_btn_row)
-
-        # Video Interruption Card
-        vid_card = make_card()
-        vid_layout = QVBoxLayout(vid_card)
-        vid_layout.setContentsMargins(18, 16, 18, 16)
-        vid_layout.setSpacing(10)
-        vid_title = QLabel("Video Interruption")
-        vid_title.setProperty("role", "card-title")
-
-        vid_row = QHBoxLayout()
-        vid_row.setSpacing(12)
-        thumb = QFrame()
-        thumb.setFixedSize(92, 54)
-        thumb.setStyleSheet(
-            "background-color: rgba(127, 29, 29, 0.35); border: 1px solid rgba(239, 68, 68, 0.45); "
-            "border-radius: 8px;"
-        )
-        thumb_layout = QVBoxLayout(thumb)
-        thumb_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        thumb_icon = QLabel()
-        thumb_icon.setPixmap(make_icon("play", "#ffffff", 20).pixmap(20, 20))
-        thumb_layout.addWidget(thumb_icon)
-
-        vid_meta = QVBoxLayout()
-        vid_meta.setSpacing(4)
-        self._dash_video_name = QLabel("No video selected")
-        self._dash_video_name.setStyleSheet("font-weight: 600; color: #ffffff;")
-        self._dash_video_status = QLabel("")
-        self._dash_video_status.setProperty("role", "muted")
-        vid_meta.addWidget(self._dash_video_name)
-        vid_meta.addWidget(self._dash_video_status)
-
-        vid_row.addWidget(thumb)
-        vid_row.addLayout(vid_meta, stretch=1)
-
-        vid_btns = QHBoxLayout()
-        change_vid_btn = HoverButton("Change Video")
-        change_vid_btn.clicked.connect(self._select_video)
-        test_vid_btn = HoverButton("Test Playback", primary=True)
-        test_vid_btn.clicked.connect(self.test_playback_requested.emit)
-        vid_btns.addWidget(change_vid_btn)
-        vid_btns.addWidget(test_vid_btn)
-        vid_btns.addStretch(1)
-
-        vid_layout.addWidget(vid_title)
-        vid_layout.addLayout(vid_row)
-        vid_layout.addLayout(vid_btns)
-
-        left_col.addWidget(integ_card, stretch=1)
-        left_col.addWidget(vid_card)
-
-        right_col = QVBoxLayout()
-        right_col.setSpacing(14)
-
-        # Domain Statistics Card with split Global & Personal sub-cards
-        stats_card = make_card()
-        stats_layout = QVBoxLayout(stats_card)
-        stats_layout.setContentsMargins(18, 16, 18, 16)
-        stats_layout.setSpacing(10)
-        stats_title = QLabel("Domain Statistics")
-        stats_title.setProperty("role", "card-title")
-        stats_layout.addWidget(stats_title)
-
-        subcards_row = QHBoxLayout()
-        subcards_row.setSpacing(12)
-
-        global_sub = make_card(subcard=True)
-        g_sub_layout = QVBoxLayout(global_sub)
-        g_sub_layout.setContentsMargins(14, 12, 14, 12)
-        g_sub_layout.setSpacing(4)
+        global_card = make_card()
+        g_layout = QVBoxLayout(global_card)
+        g_layout.setContentsMargins(18, 16, 18, 16)
+        g_layout.setSpacing(4)
         g_hdr = QHBoxLayout()
-        g_name = QLabel("Global Blocklist")
-        g_name.setStyleSheet("font-size: 12px; font-weight: 600; color: #cbd5e1;")
+        g_lbl = QLabel("Global domains")
+        g_lbl.setProperty("role", "secondary")
         g_lock = QLabel()
-        g_lock.setPixmap(make_icon("lock", "#ef4444", 14).pixmap(14, 14))
-        g_hdr.addWidget(g_name)
+        g_lock.setPixmap(make_icon("lock", "#FF8A65", 14).pixmap(14, 14))
+        g_hdr.addWidget(g_lbl)
         g_hdr.addStretch(1)
         g_hdr.addWidget(g_lock)
         self._dash_global_count = QLabel(str(self._global_store.metadata.count))
         self._dash_global_count.setProperty("role", "stat-number")
-        g_sub_note = QLabel("Protected (Read-Only)")
-        g_sub_note.setProperty("role", "muted")
-        g_sub_layout.addLayout(g_hdr)
-        g_sub_layout.addWidget(self._dash_global_count)
-        g_sub_layout.addWidget(g_sub_note)
-        g_sub_layout.addStretch(1)
+        g_meta = QLabel("Protected, read-only")
+        g_meta.setProperty("role", "muted")
+        g_layout.addLayout(g_hdr)
+        g_layout.addWidget(self._dash_global_count)
+        g_layout.addWidget(g_meta)
 
-        personal_sub = make_card(subcard=True)
-        p_sub_layout = QVBoxLayout(personal_sub)
-        p_sub_layout.setContentsMargins(14, 12, 14, 12)
-        p_sub_layout.setSpacing(4)
-        p_name = QLabel("Personal Blocklist")
-        p_name.setStyleSheet("font-size: 12px; font-weight: 600; color: #cbd5e1;")
-        self._dash_personal_count = QLabel("0")
-        self._dash_personal_count.setProperty("role", "stat-number")
-        p_sub_note = QLabel("Custom Domains • Added by User")
-        p_sub_note.setProperty("role", "muted")
-        quick_row = QHBoxLayout()
-        quick_row.setSpacing(6)
+        integ_card = make_card()
+        i_layout = QVBoxLayout(integ_card)
+        i_layout.setContentsMargins(18, 16, 18, 16)
+        i_layout.setSpacing(6)
+        i_hdr = QHBoxLayout()
+        i_lbl = QLabel("Browser integration")
+        i_lbl.setProperty("role", "secondary")
+        refresh_btn = HoverButton("Refresh")
+        refresh_btn.clicked.connect(self.refresh_health)
+        i_hdr.addWidget(i_lbl)
+        i_hdr.addStretch(1)
+        i_hdr.addWidget(refresh_btn)
+        self._dash_ext_label = QLabel("Extension: Checking...")
+        self._dash_host_label = QLabel("Native Host: Checking...")
+        self._dash_sync_label = QLabel("Last sync: Never")
+        self._dash_sync_label.setProperty("role", "muted")
+        i_layout.addLayout(i_hdr)
+        i_layout.addWidget(self._dash_ext_label)
+        i_layout.addWidget(self._dash_host_label)
+        i_layout.addWidget(self._dash_sync_label)
+
+        metrics_row.addWidget(personal_card, stretch=1)
+        metrics_row.addWidget(global_card, stretch=1)
+        metrics_row.addWidget(integ_card, stretch=1)
+        layout.addLayout(metrics_row)
+
+        # 3. Bottom Grid: Quick Controls (c5) + Recent Activity (c7)
+        bottom_row = QHBoxLayout()
+        bottom_row.setSpacing(14)
+
+        quick_card = make_card()
+        q_layout = QVBoxLayout(quick_card)
+        q_layout.setContentsMargins(18, 16, 18, 16)
+        q_layout.setSpacing(10)
+        q_title = QLabel("Quick controls")
+        q_title.setProperty("role", "card-title")
+        q_layout.addWidget(q_title)
+
+        add_row = QHBoxLayout()
+        add_row.setSpacing(8)
         self._dash_quick_domain = QLineEdit()
-        self._dash_quick_domain.setPlaceholderText("Add domain to blocklist...")
+        self._dash_quick_domain.setPlaceholderText("example.com")
         self._dash_quick_domain.returnPressed.connect(self._quick_add_domain)
-        quick_add_btn = HoverButton("+ Add", primary=True)
+        quick_add_btn = HoverButton("Add", primary=True)
         quick_add_btn.clicked.connect(self._quick_add_domain)
-        quick_row.addWidget(self._dash_quick_domain, stretch=1)
-        quick_row.addWidget(quick_add_btn)
-        p_sub_layout.addWidget(p_name)
-        p_sub_layout.addWidget(self._dash_personal_count)
-        p_sub_layout.addWidget(p_sub_note)
-        p_sub_layout.addLayout(quick_row)
+        add_row.addWidget(self._dash_quick_domain, stretch=1)
+        add_row.addWidget(quick_add_btn)
+        q_layout.addLayout(add_row)
 
-        subcards_row.addWidget(global_sub, stretch=1)
-        subcards_row.addWidget(personal_sub, stretch=1)
-        stats_layout.addLayout(subcards_row)
+        vid_row = QHBoxLayout()
+        vid_row.setSpacing(8)
+        change_vid_btn = HoverButton("Change video")
+        change_vid_btn.clicked.connect(self._select_video)
+        test_vid_btn = HoverButton("Test playback", primary=True)
+        test_vid_btn.clicked.connect(self.test_playback_requested.emit)
+        vid_row.addWidget(change_vid_btn)
+        vid_row.addWidget(test_vid_btn)
+        vid_row.addStretch(1)
+        q_layout.addLayout(vid_row)
 
-        # Recent Activity / Intercepts Card
+        self._dash_video_name = QLabel("No video selected")
+        self._dash_video_name.setStyleSheet("font-weight: 600; color: #F5F5F5;")
+        self._dash_video_status = QLabel("")
+        self._dash_video_status.setProperty("role", "muted")
+        self._dash_recovery_label = QLabel("")
+        self._dash_recovery_label.setWordWrap(True)
+        self._dash_recovery_label.setStyleSheet("color: #F0B45A; font-size: 11px;")
+
+        q_layout.addWidget(self._dash_video_name)
+        q_layout.addWidget(self._dash_video_status)
+        q_layout.addWidget(self._dash_recovery_label)
+        q_layout.addStretch(1)
+
         act_card = make_card()
-        act_layout = QVBoxLayout(act_card)
-        act_layout.setContentsMargins(18, 16, 18, 16)
-        act_layout.setSpacing(8)
-        act_title = QLabel("Recent Activity / Intercepts")
-        act_title.setProperty("role", "card-title")
+        a_layout = QVBoxLayout(act_card)
+        a_layout.setContentsMargins(18, 16, 18, 16)
+        a_layout.setSpacing(8)
+        a_title = QLabel("Recent activity")
+        a_title.setProperty("role", "card-title")
         self._dash_recent_list = QListWidget()
-        self._dash_recent_list.setMaximumHeight(140)
+        self._dash_recent_list.setMinimumHeight(150)
         self._dash_recent_list.setWordWrap(True)
         self._dash_recent_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        act_layout.addWidget(act_title)
-        act_layout.addWidget(self._dash_recent_list)
+        a_layout.addWidget(a_title)
+        a_layout.addWidget(self._dash_recent_list, stretch=1)
 
-        right_col.addWidget(stats_card)
-        right_col.addWidget(act_card, stretch=1)
-
-        columns.addLayout(left_col, stretch=5)
-        columns.addLayout(right_col, stretch=6)
-        layout.addLayout(columns)
+        bottom_row.addWidget(quick_card, stretch=5)
+        bottom_row.addWidget(act_card, stretch=7)
+        layout.addLayout(bottom_row)
         layout.addStretch(1)
 
         scroll.setWidget(container)
@@ -438,76 +407,45 @@ class SettingsWindow(QMainWindow):
     def _build_protection_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(14)
 
-        card = make_card()
-        c_layout = QVBoxLayout(card)
-        c_layout.setContentsMargins(20, 18, 20, 18)
-        c_layout.setSpacing(12)
-
-        title = QLabel("Focus Interruption Control")
-        title.setProperty("role", "card-title")
-        self._enabled_checkbox = QCheckBox("Enable focus interruption for Global + Personal blocklists")
-        self._enabled_checkbox.toggled.connect(self._on_enabled_toggled)
-
-        info = QLabel(
-            "When enabled, Google Chrome blocks matching domains (including subdomains) before the page loads "
-            "via Manifest V3 declarativeNetRequest and triggers your full-screen motivational video."
-        )
-        info.setWordWrap(True)
-        info.setProperty("role", "muted")
-
-        nav_row = QHBoxLayout()
-        btn_global = HoverButton("View Global Blocklist")
-        btn_global.clicked.connect(lambda: self._switch_page(2))
-        btn_personal = HoverButton("Manage Personal Blocklist", primary=True)
-        btn_personal.clicked.connect(lambda: self._switch_page(3))
-        nav_row.addWidget(btn_global)
-        nav_row.addWidget(btn_personal)
-        nav_row.addStretch(1)
-
-        c_layout.addWidget(title)
-        c_layout.addWidget(self._enabled_checkbox)
-        c_layout.addWidget(info)
-        c_layout.addLayout(nav_row)
-
-        layout.addWidget(card)
-        layout.addStretch(1)
-        return page
-
-    def _build_global_blocklist_page(self) -> QWidget:
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setSpacing(12)
-
         meta = self._global_store.metadata
-        info_card = make_card()
-        i_layout = QVBoxLayout(info_card)
-        i_layout.setContentsMargins(18, 14, 18, 14)
-        i_layout.setSpacing(6)
-        hdr = QLabel(f"Built-in Global Blocklist ({meta.count} protected domains — Read-Only)")
-        hdr.setProperty("role", "card-title")
-        details = QLabel(
-            f"Source: {meta.source}  |  License: {meta.license}  |  Updated: {meta.updated_at}\n"
-            f"Note: {meta.disclaimer}"
+        hero_card = make_card(hero=True)
+        h_layout = QHBoxLayout(hero_card)
+        h_layout.setContentsMargins(22, 18, 22, 18)
+        h_text = QVBoxLayout()
+        h_text.setSpacing(4)
+        h_title = QLabel(f"Global protection ({meta.count} read-only domains)")
+        h_title.setProperty("role", "card-title")
+        h_desc = QLabel(
+            f"Built-in entries are read-only ({meta.source}, {meta.license}, updated {meta.updated_at}). "
+            "Your own sites live in Personal Blocklist."
         )
-        details.setWordWrap(True)
-        details.setProperty("role", "muted")
-        i_layout.addWidget(hdr)
-        i_layout.addWidget(details)
-        layout.addWidget(info_card)
+        h_desc.setWordWrap(True)
+        h_desc.setProperty("role", "secondary")
+        h_text.addWidget(h_title)
+        h_text.addWidget(h_desc)
+        btn_personal = HoverButton("Open Personal Blocklist", primary=True)
+        btn_personal.clicked.connect(lambda: self._switch_page(2))
+        h_layout.addLayout(h_text, stretch=1)
+        h_layout.addWidget(btn_personal)
+        layout.addWidget(hero_card)
 
         list_card = make_card()
         l_layout = QVBoxLayout(list_card)
-        l_layout.setContentsMargins(18, 14, 18, 14)
+        l_layout.setContentsMargins(18, 16, 18, 16)
         l_layout.setSpacing(10)
+        l_title = QLabel("Global domains (protected, read-only)")
+        l_title.setProperty("role", "card-title")
         self._global_search_input = QLineEdit()
-        self._global_search_input.setPlaceholderText("Search protected global domains...")
+        self._global_search_input.setPlaceholderText("Search global domains...")
         self._global_search_input.textChanged.connect(self._filter_global_list)
 
         self._global_list_widget = QListWidget()
         self._filter_global_list("")
 
+        l_layout.addWidget(l_title)
         l_layout.addWidget(self._global_search_input)
         l_layout.addWidget(self._global_list_widget, stretch=1)
         layout.addWidget(list_card, stretch=1)
@@ -516,114 +454,158 @@ class SettingsWindow(QMainWindow):
     def _build_personal_blocklist_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setSpacing(12)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(14)
 
-        card = make_card()
-        c_layout = QVBoxLayout(card)
-        c_layout.setContentsMargins(18, 16, 18, 16)
-        c_layout.setSpacing(10)
-
-        note = QLabel(
-            "Personal domains are stored separately from the built-in Global Blocklist. "
-            "Removing a personal entry never removes a matching protected global entry."
+        add_card = make_card()
+        a_layout = QVBoxLayout(add_card)
+        a_layout.setContentsMargins(18, 16, 18, 16)
+        a_layout.setSpacing(8)
+        a_title = QLabel("Add a site")
+        a_title.setProperty("role", "card-title")
+        a_note = QLabel(
+            "Personal entries are stored separately from the Global Blocklist. "
+            "Removing a personal entry never removes a protected global domain."
         )
-        note.setWordWrap(True)
-        note.setProperty("role", "muted")
-
+        a_note.setWordWrap(True)
+        a_note.setProperty("role", "secondary")
         add_row = QHBoxLayout()
+        add_row.setSpacing(8)
         self._domain_input = QLineEdit()
-        self._domain_input.setPlaceholderText("Add custom domain (e.g. example.com)")
+        self._domain_input.setPlaceholderText("example.com")
         self._domain_input.returnPressed.connect(self._add_domain)
-        add_btn = HoverButton("Add Domain", primary=True)
+        add_btn = HoverButton("Add", primary=True)
         add_btn.clicked.connect(self._add_domain)
         add_row.addWidget(self._domain_input, stretch=1)
         add_row.addWidget(add_btn)
+        a_layout.addWidget(a_title)
+        a_layout.addWidget(a_note)
+        a_layout.addLayout(add_row)
+        layout.addWidget(add_card)
 
+        list_card = make_card()
+        l_layout = QVBoxLayout(list_card)
+        l_layout.setContentsMargins(18, 16, 18, 16)
+        l_layout.setSpacing(10)
+        self._personal_list_title = QLabel("Your domains: 0")
+        self._personal_list_title.setProperty("role", "card-title")
         self._personal_search_input = QLineEdit()
-        self._personal_search_input.setPlaceholderText("Filter personal domains...")
+        self._personal_search_input.setPlaceholderText("Search your domains...")
         self._personal_search_input.textChanged.connect(self._filter_personal_list)
-
         self._domains_list = QListWidget()
         remove_btn = HoverButton("Remove Selected")
         remove_btn.clicked.connect(self._remove_selected_domain)
 
-        c_layout.addWidget(note)
-        c_layout.addLayout(add_row)
-        c_layout.addWidget(self._personal_search_input)
-        c_layout.addWidget(self._domains_list, stretch=1)
-        c_layout.addWidget(remove_btn, alignment=Qt.AlignmentFlag.AlignRight)
-
-        layout.addWidget(card, stretch=1)
+        l_layout.addWidget(self._personal_list_title)
+        l_layout.addWidget(self._personal_search_input)
+        l_layout.addWidget(self._domains_list, stretch=1)
+        l_layout.addWidget(remove_btn, alignment=Qt.AlignmentFlag.AlignRight)
+        layout.addWidget(list_card, stretch=1)
         return page
 
     def _build_video_page(self) -> QWidget:
         page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setSpacing(14)
+        row = QHBoxLayout(page)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(14)
 
-        card = make_card()
-        c_layout = QVBoxLayout(card)
-        c_layout.setContentsMargins(20, 18, 20, 18)
-        c_layout.setSpacing(12)
-
-        title = QLabel("Motivational Interruption Video")
+        left_card = make_card()
+        l_layout = QVBoxLayout(left_card)
+        l_layout.setContentsMargins(20, 18, 20, 18)
+        l_layout.setSpacing(12)
+        title = QLabel("Selected video")
         title.setProperty("role", "card-title")
 
-        row = QHBoxLayout()
+        thumb = QFrame()
+        thumb.setFixedHeight(190)
+        thumb.setStyleSheet(
+            "background-color: #111418; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 8px;"
+        )
+        t_layout = QVBoxLayout(thumb)
+        t_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        t_icon = QLabel()
+        t_icon.setPixmap(make_icon("play", ACCENT_CORAL, 36).pixmap(36, 36))
+        t_layout.addWidget(t_icon)
+
         self._video_path_edit = QLineEdit()
         self._video_path_edit.setReadOnly(True)
         self._video_path_edit.setPlaceholderText("No video selected...")
-        select_btn = HoverButton("Select Video...")
-        select_btn.clicked.connect(self._select_video)
-        test_btn = HoverButton("Test Video Playback", primary=True)
-        test_btn.clicked.connect(self.test_playback_requested.emit)
-        row.addWidget(self._video_path_edit, stretch=1)
-        row.addWidget(select_btn)
-        row.addWidget(test_btn)
-
         self._video_status_label = QLabel("")
         self._video_status_label.setProperty("role", "muted")
 
-        behavior_note = QLabel(
-            "When triggered, MissionGuard opens a full-screen Qt Multimedia window, plays your local MP4, "
-            "and displays a 'Return to Previous Task' button once playback finishes. Missing or unreadable files "
-            "fall back to a safe full-screen prompt instead of crashing."
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(8)
+        select_btn = HoverButton("Choose video file", primary=True)
+        select_btn.clicked.connect(self._select_video)
+        test_btn = HoverButton("Test playback")
+        test_btn.clicked.connect(self.test_playback_requested.emit)
+        clear_btn = HoverButton("Clear selection")
+        clear_btn.clicked.connect(self._clear_video_selection)
+        btn_row.addWidget(select_btn)
+        btn_row.addWidget(test_btn)
+        btn_row.addWidget(clear_btn)
+        btn_row.addStretch(1)
+
+        l_layout.addWidget(title)
+        l_layout.addWidget(thumb)
+        l_layout.addWidget(self._video_path_edit)
+        l_layout.addWidget(self._video_status_label)
+        l_layout.addLayout(btn_row)
+        l_layout.addStretch(1)
+
+        right_card = make_card()
+        r_layout = QVBoxLayout(right_card)
+        r_layout.setContentsMargins(20, 18, 20, 18)
+        r_layout.setSpacing(10)
+        r_title = QLabel("Playback behaviour")
+        r_title.setProperty("role", "card-title")
+        r_text = QLabel(
+            "When a blocked domain is visited in Google Chrome, MissionGuard immediately blocks the page "
+            "before load, opens a full-screen Qt Multimedia window, plays your selected local MP4, and "
+            "displays a 'Return to Previous Task' button once playback finishes.\n\n"
+            "If the configured video file is missing or unreadable, a safe full-screen fallback prompt is shown."
         )
-        behavior_note.setWordWrap(True)
-        behavior_note.setProperty("role", "muted")
+        r_text.setWordWrap(True)
+        r_text.setProperty("role", "secondary")
+        r_layout.addWidget(r_title)
+        r_layout.addWidget(r_text)
+        r_layout.addStretch(1)
 
-        c_layout.addWidget(title)
-        c_layout.addLayout(row)
-        c_layout.addWidget(self._video_status_label)
-        c_layout.addWidget(behavior_note)
-
-        layout.addWidget(card)
-        layout.addStretch(1)
+        row.addWidget(left_card, stretch=7)
+        row.addWidget(right_card, stretch=5)
         return page
 
     def _build_app_settings_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(14)
 
-        startup_card = make_card()
-        s_layout = QVBoxLayout(startup_card)
-        s_layout.setContentsMargins(20, 18, 20, 18)
-        s_layout.setSpacing(10)
-        s_title = QLabel("Windows Startup & System Tray")
-        s_title.setProperty("role", "card-title")
-        self._startup_checkbox = QCheckBox("Start MissionGuard with Windows (minimized to tray)")
+        pref_card = make_card()
+        p_layout = QVBoxLayout(pref_card)
+        p_layout.setContentsMargins(20, 18, 20, 18)
+        p_layout.setSpacing(12)
+        p_title = QLabel("Preferences")
+        p_title.setProperty("role", "card-title")
+
+        self._enabled_checkbox = QCheckBox("Enable focus interruption for Global + Personal blocklists")
+        self._enabled_checkbox.toggled.connect(self._on_enabled_toggled)
+
+        self._startup_checkbox = QCheckBox("Launch at Windows startup (minimized to system tray)")
         self._startup_checkbox.toggled.connect(self._on_startup_toggled)
+
         tray_note = QLabel(
-            "Closing this window keeps MissionGuard running in the Windows system tray. "
-            "To exit completely, right-click the MissionGuard tray icon and choose Quit."
+            "Keep in system tray: Closing this window hides MissionGuard to the Windows system tray. "
+            "Use Quit from the tray icon menu to exit completely."
         )
         tray_note.setWordWrap(True)
         tray_note.setProperty("role", "muted")
-        s_layout.addWidget(s_title)
-        s_layout.addWidget(self._startup_checkbox)
-        s_layout.addWidget(tray_note)
-        layout.addWidget(startup_card)
+
+        p_layout.addWidget(p_title)
+        p_layout.addWidget(self._enabled_checkbox)
+        p_layout.addWidget(self._startup_checkbox)
+        p_layout.addWidget(tray_note)
+        layout.addWidget(pref_card)
 
         chrome_card = make_card()
         c_layout = QVBoxLayout(chrome_card)
@@ -632,6 +614,7 @@ class SettingsWindow(QMainWindow):
         c_title = QLabel("Chrome Native Messaging Registration")
         c_title.setProperty("role", "card-title")
         ext_row = QHBoxLayout()
+        ext_row.setSpacing(8)
         self._ext_id_input = QLineEdit()
         self._ext_id_input.setPlaceholderText("Paste 32-character Chrome Extension ID from chrome://extensions")
         reg_btn = HoverButton("Register Native Host", primary=True)
@@ -641,8 +624,7 @@ class SettingsWindow(QMainWindow):
 
         policy_note = QLabel(
             "Note on chrome://extensions/: An ordinary unpacked extension can still be disabled by a user in "
-            "chrome://extensions/. MissionGuard detects disconnection via Native Messaging sync health rather than "
-            "applying hidden system-wide browser policies."
+            "chrome://extensions/. MissionGuard detects disconnection via Native Messaging sync health."
         )
         policy_note.setWordWrap(True)
         policy_note.setProperty("role", "muted")
@@ -657,29 +639,55 @@ class SettingsWindow(QMainWindow):
     def _build_diagnostics_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setSpacing(12)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(14)
 
-        about_card = make_card()
-        a_layout = QVBoxLayout(about_card)
-        a_layout.setContentsMargins(18, 14, 18, 14)
-        a_layout.setSpacing(4)
-        a_title = QLabel(f"MissionGuard v{__version__} — Local-Only Focus Protection")
-        a_title.setProperty("role", "card-title")
-        a_desc = QLabel(
-            "All configuration, blocklists, video playback, and diagnostic logs remain strictly local on your Windows PC. "
-            "No browsing history, passwords, cookies, or form contents are ever collected or uploaded."
-        )
-        a_desc.setWordWrap(True)
-        a_desc.setProperty("role", "muted")
-        a_layout.addWidget(a_title)
-        a_layout.addWidget(a_desc)
-        layout.addWidget(about_card)
+        status_row = QHBoxLayout()
+        status_row.setSpacing(14)
+
+        ext_card = make_card()
+        e_lay = QVBoxLayout(ext_card)
+        e_lay.setContentsMargins(16, 14, 16, 14)
+        e_title = QLabel("Extension")
+        e_title.setProperty("role", "card-title")
+        self._diag_ext_status = QLabel("Checking...")
+        self._diag_ext_status.setProperty("role", "secondary")
+        e_lay.addWidget(e_title)
+        e_lay.addWidget(self._diag_ext_status)
+
+        host_card = make_card()
+        h_lay = QVBoxLayout(host_card)
+        h_lay.setContentsMargins(16, 14, 16, 14)
+        h_title = QLabel("Native host")
+        h_title.setProperty("role", "card-title")
+        self._diag_host_status = QLabel("Checking...")
+        self._diag_host_status.setProperty("role", "secondary")
+        h_lay.addWidget(h_title)
+        h_lay.addWidget(self._diag_host_status)
+
+        vid_card = make_card()
+        v_lay = QVBoxLayout(vid_card)
+        v_lay.setContentsMargins(16, 14, 16, 14)
+        v_title = QLabel("Video file")
+        v_title.setProperty("role", "card-title")
+        self._diag_vid_status = QLabel("Checking...")
+        self._diag_vid_status.setProperty("role", "secondary")
+        v_lay.addWidget(v_title)
+        v_lay.addWidget(self._diag_vid_status)
+
+        status_row.addWidget(ext_card, stretch=1)
+        status_row.addWidget(host_card, stretch=1)
+        status_row.addWidget(vid_card, stretch=1)
+        layout.addLayout(status_row)
+
+        bottom_row = QHBoxLayout()
+        bottom_row.setSpacing(14)
 
         logs_card = make_card()
         l_layout = QVBoxLayout(logs_card)
-        l_layout.setContentsMargins(18, 14, 18, 14)
+        l_layout.setContentsMargins(18, 16, 18, 16)
         l_layout.setSpacing(10)
-        l_title = QLabel("Diagnostic Logs")
+        l_title = QLabel("Event log")
         l_title.setProperty("role", "card-title")
         self._logs_view = QPlainTextEdit()
         self._logs_view.setReadOnly(True)
@@ -690,7 +698,7 @@ class SettingsWindow(QMainWindow):
         btn_row.addStretch(1)
         refresh_btn = HoverButton("Refresh")
         refresh_btn.clicked.connect(self._on_refresh_all)
-        clear_btn = HoverButton("Clear Logs")
+        clear_btn = HoverButton("Clear logs")
         clear_btn.clicked.connect(self._clear_logs)
         btn_row.addWidget(refresh_btn)
         btn_row.addWidget(clear_btn)
@@ -698,7 +706,28 @@ class SettingsWindow(QMainWindow):
         l_layout.addWidget(l_title)
         l_layout.addWidget(self._logs_view, stretch=1)
         l_layout.addLayout(btn_row)
-        layout.addWidget(logs_card, stretch=1)
+
+        about_card = make_card()
+        a_layout = QVBoxLayout(about_card)
+        a_layout.setContentsMargins(18, 16, 18, 16)
+        a_layout.setSpacing(8)
+        a_title = QLabel(f"MissionGuard {__version__}")
+        a_title.setProperty("role", "card-title")
+        a_desc = QLabel(
+            "All configuration, blocklists, video playback, and diagnostic logs remain strictly local on your "
+            "Windows PC. No browsing history, passwords, cookies, or form contents are ever collected.\n\n"
+            "Troubleshooting: ensure the unpacked Chrome extension is enabled in chrome://extensions, its ID "
+            "is registered in Application Settings, and click 'Sync Settings Now' in the extension popup."
+        )
+        a_desc.setWordWrap(True)
+        a_desc.setProperty("role", "secondary")
+        a_layout.addWidget(a_title)
+        a_layout.addWidget(a_desc)
+        a_layout.addStretch(1)
+
+        bottom_row.addWidget(logs_card, stretch=7)
+        bottom_row.addWidget(about_card, stretch=5)
+        layout.addLayout(bottom_row, stretch=1)
         return page
 
     def _switch_page(self, index: int) -> None:
@@ -738,18 +767,25 @@ class SettingsWindow(QMainWindow):
 
         personal_count = len(self._settings.blocked_domains)
         self._dash_personal_count.setText(str(personal_count))
-        self._nav_buttons[3].set_badge(f"+{personal_count}" if personal_count > 0 else "")
+        self._personal_list_title.setText(f"Your domains: {personal_count}")
+        self._nav_buttons[2].set_badge(str(personal_count) if personal_count > 0 else "")
 
         if self._settings.enabled:
-            self._dash_hero_title.setText("PROTECTION ACTIVE — Guardian Protocol Engaged")
+            self._dash_hero_title.setText("Protection active")
+            self._dash_hero_sub.setText("Guardian Protocol Engaged")
+            self._dash_hero_desc.setText(
+                "Blocked sites are interrupted in Chrome and your chosen motivational video plays."
+            )
             self._dash_toggle_state_lbl.setText("ACTIVE")
-            self._dash_toggle_state_lbl.setStyleSheet("font-size: 12px; font-weight: 700; color: #fca5a5;")
-            self._set_pill_style(self._pill_mode, "Protected Mode • ACTIVE", ok=True)
+            self._dash_toggle_state_lbl.setStyleSheet("font-size: 10px; font-weight: 700; color: #FF8A65;")
+            self._set_pill_style(self._pill_mode, "Protection · Active", "ok")
         else:
-            self._dash_hero_title.setText("PROTECTION PAUSED — Focus Guard Disabled")
+            self._dash_hero_title.setText("Protection paused")
+            self._dash_hero_sub.setText("Guardian Protocol Standing Down")
+            self._dash_hero_desc.setText("Blocked-domain interruptions are currently paused.")
             self._dash_toggle_state_lbl.setText("PAUSED")
-            self._dash_toggle_state_lbl.setStyleSheet("font-size: 12px; font-weight: 700; color: #94a3b8;")
-            self._set_pill_style(self._pill_mode, "Protected Mode • PAUSED", ok=False)
+            self._dash_toggle_state_lbl.setStyleSheet("font-size: 10px; font-weight: 700; color: #777D83;")
+            self._set_pill_style(self._pill_mode, "Protection · Paused", "warn")
 
     def _on_hero_switch_toggled(self, checked: bool) -> None:
         if self._enabled_checkbox.isChecked() != checked:
@@ -758,7 +794,7 @@ class SettingsWindow(QMainWindow):
     def _filter_global_list(self, query: str) -> None:
         self._global_list_widget.clear()
         for domain in self._global_store.search(query):
-            self._global_list_widget.addItem(domain)
+            self._global_list_widget.addItem(f"{domain}   (Read-only)")
 
     def _filter_personal_list(self, query: str) -> None:
         q = query.strip().lower()
@@ -772,15 +808,18 @@ class SettingsWindow(QMainWindow):
         if not path:
             self._video_status_label.setText("Status: No video selected.")
             self._dash_video_name.setText("No video selected")
-            self._dash_video_status.setText("Select a local .mp4 file in Video Settings.")
+            self._dash_video_status.setText("Choose a local .mp4 file in Video Settings.")
+            self._diag_vid_status.setText("Not configured")
         elif Path(path).is_file():
             self._video_status_label.setText("Status: Ready")
             self._dash_video_name.setText(Path(path).name)
-            self._dash_video_status.setText("Plays full-screen when a blocked domain is accessed.")
+            self._dash_video_status.setText("Ready for full-screen interruption")
+            self._diag_vid_status.setText(f"Ready ({Path(path).name})")
         else:
             self._video_status_label.setText("Status: File not found at configured path.")
             self._dash_video_name.setText(Path(path).name)
             self._dash_video_status.setText("Missing file — fallback prompt will be shown.")
+            self._diag_vid_status.setText("Missing file")
 
     def _save_and_notify(self) -> None:
         self._config_store.save(self._settings)
@@ -804,6 +843,14 @@ class SettingsWindow(QMainWindow):
         self._settings.video_path = file_path
         self._save_and_notify()
         self._logger.log("info", "video_selected", f"Selected video: {file_path}")
+        self.refresh_logs()
+
+    def _clear_video_selection(self) -> None:
+        if not self._settings.video_path:
+            return
+        self._settings.video_path = ""
+        self._save_and_notify()
+        self._logger.log("info", "video_cleared", "Cleared selected motivational video")
         self.refresh_logs()
 
     def _quick_add_domain(self) -> None:
@@ -906,25 +953,30 @@ class SettingsWindow(QMainWindow):
         host_ok = health.native_host_registered and health.native_host_manifest_valid
         self._set_pill_style(
             self._pill_host,
-            "Native Host • Active" if host_ok else "Native Host • Not Registered",
-            ok=host_ok,
+            "Native Host · Active" if host_ok else "Native Host · Not Registered",
+            "ok" if host_ok else "err",
+        )
+        ext_status = "ok" if health.extension_connected else (
+            "warn" if (host_ok and not health.sync_error) else "err"
         )
         self._set_pill_style(
             self._pill_extension,
-            f"Chrome Extension • {health.extension_status_label}",
-            ok=health.extension_connected,
-            warn=(host_ok and not health.extension_connected and not health.sync_error),
+            f"Chrome Extension · {health.extension_status_label}",
+            ext_status,
         )
-        self._dash_ext_label.setText(f"Chrome Extension (MV3) • {health.extension_status_label}")
+        self._dash_ext_label.setText(f"Extension: {health.extension_status_label}")
         self._dash_host_label.setText(
-            f"Native Messaging Host • {'Active' if host_ok else health.native_host_error}"
+            f"Native Host: {'Active' if host_ok else health.native_host_error}"
         )
         self._dash_sync_label.setText(
-            f"Last Sync: {health.last_sync_at}" if health.last_sync_at else "Last Sync: Never"
+            f"Last sync: {health.last_sync_at}" if health.last_sync_at else "Last sync: Never"
         )
         self._dash_recovery_label.setText(health.recovery_hint)
         self._dash_recovery_label.setVisible(bool(health.recovery_hint))
         self._dash_global_count.setText(str(health.global_count))
+
+        self._diag_ext_status.setText(health.extension_status_label)
+        self._diag_host_status.setText("Active" if host_ok else health.native_host_error)
 
     def refresh_logs(self) -> None:
         entries = self._logger.get_recent(limit=150)
@@ -939,7 +991,7 @@ class SettingsWindow(QMainWindow):
             e for e in entries if e["event"] in ("blocked_navigation", "playback_started", "playback_finished")
         ][:10]
         if not intercept_events:
-            self._dash_recent_list.addItem("No recent blocked-navigation activity yet.")
+            self._dash_recent_list.addItem("No blocked-navigation activity recorded yet.")
         else:
             for e in intercept_events:
                 self._dash_recent_list.addItem(f"[{e['timestamp']}] {e['event']} — {e['details']}")

@@ -33,10 +33,10 @@ def test_redesigned_window_pages_and_global_readonly(qapp, tmp_path: Path):
     assert isinstance(canvas, AtmosphericCanvas)
     assert not canvas._source_pixmap.isNull()
 
-    # All 7 navigation pages exist and switch cleanly
-    assert len(win._nav_buttons) == 7
-    assert win._pages.count() == 7
-    for idx in range(7):
+    # All 6 navigation pages exist and switch cleanly
+    assert len(win._nav_buttons) == 6
+    assert win._pages.count() == 6
+    for idx in range(6):
         win._switch_page(idx)
         assert win._pages.currentIndex() == idx
 

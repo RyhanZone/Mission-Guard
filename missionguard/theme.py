@@ -1,4 +1,4 @@
-"""Anime-inspired dark crimson theme, Ronin background canvas, icons, and hover animations."""
+"""Dark coral MissionGuard theme, Ronin background canvas, vector icons, and hover animations."""
 
 from __future__ import annotations
 
@@ -28,84 +28,109 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QAbstractButton, QFrame, QPushButton, QWidget
 
+# Palette tokens matching MissionGuard dark coral design system
+BG_MAIN = "#111418"
+BG_SECONDARY = "#171A1E"
+BG_CARD = "#1C2025"
+BG_ELEVATED = "#24282D"
+ACCENT_CORAL = "#FF8A65"
+TEXT_PRIMARY = "#F5F5F5"
+TEXT_SECONDARY = "#A6A9AD"
+TEXT_MUTED = "#777D83"
+BORDER_SUBTLE = "rgba(255, 255, 255, 0.09)"
+COLOR_SUCCESS = "#52D69A"
+COLOR_WARNING = "#F0B45A"
+COLOR_ERROR = "#F04452"
+
 APP_STYLESHEET = """
 QMainWindow, QWidget#RootCanvas {
-    background-color: #0b0608;
-    color: #f8fafc;
+    background-color: #111418;
+    color: #F5F5F5;
     font-family: "Segoe UI", system-ui, sans-serif;
     font-size: 13px;
 }
 
 QWidget#Sidebar {
-    background-color: rgba(14, 7, 10, 0.84);
-    border-right: 1px solid rgba(220, 38, 38, 0.24);
+    background-color: rgba(23, 26, 30, 0.90);
+    border-right: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+QWidget#TopHeader {
+    background-color: rgba(23, 26, 30, 0.88);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 QLabel[role="page-title"] {
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 700;
-    color: #ffffff;
+    color: #F5F5F5;
 }
 
 QLabel[role="page-subtitle"] {
     font-size: 12px;
-    color: #cbd5e1;
+    color: #A6A9AD;
 }
 
 QLabel[role="section-kicker"] {
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: 1.2px;
-    color: #fca5a5;
+    letter-spacing: 1.4px;
+    color: #FF8A65;
 }
 
 QLabel[role="card-title"] {
     font-size: 14px;
     font-weight: 600;
-    color: #f8fafc;
+    color: #F5F5F5;
 }
 
 QLabel[role="muted"] {
     font-size: 12px;
-    color: #94a3b8;
+    color: #777D83;
+}
+
+QLabel[role="secondary"] {
+    font-size: 12px;
+    color: #A6A9AD;
 }
 
 QLabel[role="stat-number"] {
-    font-size: 28px;
+    font-size: 30px;
     font-weight: 700;
-    color: #ffffff;
+    color: #F5F5F5;
 }
 
 QLineEdit, QPlainTextEdit, QListWidget {
-    background-color: rgba(12, 7, 9, 0.84);
-    border: 1px solid rgba(148, 163, 184, 0.24);
+    background-color: #111418;
+    border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 8px;
-    padding: 8px 10px;
-    color: #f8fafc;
-    selection-background-color: #dc2626;
+    padding: 8px 12px;
+    color: #F5F5F5;
+    selection-background-color: #FF8A65;
+    selection-color: #111418;
 }
 
 QLineEdit:focus, QPlainTextEdit:focus, QListWidget:focus {
-    border: 1px solid #ef4444;
+    border: 1px solid #FF8A65;
 }
 
 QListWidget::item {
-    padding: 6px 8px;
+    padding: 7px 10px;
     border-radius: 6px;
 }
 
 QListWidget::item:hover {
-    background-color: rgba(220, 38, 38, 0.14);
+    background-color: rgba(255, 138, 101, 0.12);
 }
 
 QListWidget::item:selected {
-    background-color: rgba(220, 38, 38, 0.34);
-    color: #ffffff;
+    background-color: rgba(255, 138, 101, 0.24);
+    color: #F5F5F5;
 }
 
 QCheckBox {
     spacing: 8px;
-    color: #e2e8f0;
+    color: #F5F5F5;
     font-weight: 500;
 }
 
@@ -113,13 +138,13 @@ QCheckBox::indicator {
     width: 18px;
     height: 18px;
     border-radius: 4px;
-    border: 1px solid rgba(239, 68, 68, 0.55);
-    background-color: rgba(20, 10, 13, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background-color: #111418;
 }
 
 QCheckBox::indicator:checked {
-    background-color: #dc2626;
-    border-color: #ef4444;
+    background-color: #FF8A65;
+    border-color: #FF8A65;
 }
 
 QScrollBar:vertical {
@@ -129,9 +154,13 @@ QScrollBar:vertical {
 }
 
 QScrollBar::handle:vertical {
-    background: rgba(220, 38, 38, 0.4);
+    background: rgba(255, 255, 255, 0.16);
     border-radius: 4px;
     min-height: 24px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: rgba(255, 138, 101, 0.45);
 }
 
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
@@ -148,53 +177,20 @@ def get_asset_path(filename: str) -> Path:
 
 
 class AtmosphericCanvas(QWidget):
-    """Renders the Crimson Ronin background artwork with aspect-preserving crop & dark overlay."""
+    """Main #111418 dark canvas matching the MissionGuard dark coral design system."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         bg_path = get_asset_path("bg_ronin.jpg")
         self._source_pixmap = QPixmap(str(bg_path)) if bg_path.is_file() else QPixmap()
-        self._scaled_cache: QPixmap | None = None
-        self._cached_size: QSize = QSize()
-
-    def _get_scaled_background(self, target_size: QSize) -> QPixmap | None:
-        if self._source_pixmap.isNull() or target_size.isEmpty():
-            return None
-        if self._scaled_cache is None or self._cached_size != target_size:
-            self._scaled_cache = self._source_pixmap.scaled(
-                target_size,
-                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                Qt.TransformationMode.SmoothTransformation,
-            )
-            self._cached_size = target_size
-        return self._scaled_cache
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-
-        scaled = self._get_scaled_background(self.size())
-        if scaled is not None and not scaled.isNull():
-            # Center-crop horizontally; bias slightly toward upper-center so sun & ronin remain clear
-            sx = max(0, (scaled.width() - self.width()) // 2)
-            sy = max(0, int((scaled.height() - self.height()) * 0.42))
-            painter.drawPixmap(self.rect(), scaled, QRectF(sx, sy, self.width(), self.height()).toRect())
-        else:
-            fallback = QLinearGradient(0, 0, self.width(), self.height())
-            fallback.setColorAt(0.0, QColor("#0b0507"))
-            fallback.setColorAt(1.0, QColor("#1a080d"))
-            painter.fillRect(self.rect(), fallback)
-
-        # Balanced translucent dark overlay for high contrast without hiding the artwork
-        overlay = QLinearGradient(0, 0, self.width(), self.height())
-        overlay.setColorAt(0.0, QColor(10, 5, 7, 172))
-        overlay.setColorAt(0.45, QColor(12, 6, 8, 128))
-        overlay.setColorAt(1.0, QColor(10, 5, 7, 152))
-        painter.fillRect(self.rect(), overlay)
+        painter.fillRect(self.rect(), QColor(BG_MAIN))
 
 
 class HoverCard(QFrame):
-    """Translucent card with a smooth 180ms crimson border & surface hover transition."""
+    """#1C2025 card with 180ms coral border hover transition; hero cards display the Ronin artwork."""
 
     def __init__(self, hero: bool = False, subcard: bool = False, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -206,6 +202,11 @@ class HoverCard(QFrame):
         self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._anim.valueChanged.connect(self._on_anim_value)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
+        self._hero_pixmap: QPixmap | None = None
+        if hero:
+            bg_path = get_asset_path("bg_ronin.jpg")
+            if bg_path.is_file():
+                self._hero_pixmap = QPixmap(str(bg_path))
 
     def _on_anim_value(self, value: float) -> None:
         self._hover_progress = float(value)
@@ -232,32 +233,54 @@ class HoverCard(QFrame):
         rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         t = self._hover_progress
 
-        if self._hero:
-            bg_alpha = int(172 + 16 * t)
-            bg = QColor(28, 12, 16, bg_alpha)
-            border = QColor(239, 68, 68, int(145 + 75 * t))
-        elif self._subcard:
-            bg_alpha = int(150 + 22 * t)
-            bg = QColor(18, 9, 13, bg_alpha)
-            border = QColor(220, 38, 38, int(68 + 82 * t))
-        else:
-            bg_alpha = int(162 + 20 * t)
-            bg = QColor(18, 10, 14, bg_alpha)
-            border = QColor(220, 38, 38, int(74 + 86 * t))
+        clip = QPainterPath()
+        clip.addRoundedRect(rect, 10.0, 10.0)
+        painter.setClipPath(clip)
 
-        painter.setBrush(bg)
-        painter.setPen(QPen(border, 1.1))
-        painter.drawRoundedRect(rect, 12.0, 12.0)
+        if self._hero and self._hero_pixmap is not None and not self._hero_pixmap.isNull():
+            painter.fillRect(rect, QColor(BG_CARD))
+            scaled = self._hero_pixmap.scaled(
+                self.size(),
+                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            sx = max(0, scaled.width() - self.width())
+            sy = max(0, int((scaled.height() - self.height()) * 0.35))
+            painter.drawPixmap(
+                self.rect(),
+                scaled,
+                QRectF(sx, sy, self.width(), self.height()).toRect(),
+            )
+            grad = QLinearGradient(0, 0, rect.width(), 0)
+            grad.setColorAt(0.0, QColor(28, 32, 37, 250))
+            grad.setColorAt(0.38, QColor(28, 32, 37, 232))
+            grad.setColorAt(1.0, QColor(28, 32, 37, 115))
+            painter.fillRect(rect, grad)
+        elif self._subcard:
+            painter.fillRect(rect, QColor(23, 26, 30, 235))
+        else:
+            painter.fillRect(rect, QColor(28, 32, 37, 240))
+
+        painter.setClipping(False)
+        border = QColor(
+            255,
+            int(255 - (255 - 138) * t),
+            int(255 - (255 - 101) * t),
+            int((72 if self._hero else 23) + 82 * t),
+        )
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(border, 1.0))
+        painter.drawRoundedRect(rect, 10.0, 10.0)
 
 
 class NavButton(QPushButton):
-    """Sidebar navigation item with smooth 170ms hover animation and active crimson highlight."""
+    """Sidebar navigation item with left coral accent bar and 170ms hover animation."""
 
     def __init__(self, text: str, icon: QIcon | None = None, parent: QWidget | None = None) -> None:
         super().__init__(text, parent)
         if icon is not None:
             self.setIcon(icon)
-            self.setIconSize(QSize(16, 16))
+            self.setIconSize(QSize(17, 17))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._active = False
         self._hover_progress = 0.0
@@ -269,12 +292,12 @@ class NavButton(QPushButton):
         self.setFixedHeight(40)
         self.setStyleSheet(
             "QPushButton { text-align: left; padding: 0 14px; border: none; "
-            "background: transparent; color: #cbd5e1; font-size: 13px; font-weight: 500; }"
+            "background: transparent; color: #A6A9AD; font-size: 13px; font-weight: 500; }"
         )
 
     def set_active(self, active: bool) -> None:
         self._active = active
-        color = "#ffffff" if active else "#cbd5e1"
+        color = "#F5F5F5" if active else "#A6A9AD"
         weight = "600" if active else "500"
         self.setStyleSheet(
             f"QPushButton {{ text-align: left; padding: 0 14px; border: none; "
@@ -311,15 +334,16 @@ class NavButton(QPushButton):
         t = self._hover_progress
 
         if self._active:
-            grad = QLinearGradient(0, 0, rect.width(), 0)
-            grad.setColorAt(0.0, QColor(220, 38, 38, int(92 + 20 * t)))
-            grad.setColorAt(1.0, QColor(127, 29, 29, int(45 + 15 * t)))
-            painter.setBrush(grad)
-            painter.setPen(QPen(QColor(239, 68, 68, int(135 + 40 * t)), 1.0))
+            painter.setBrush(QColor(255, 138, 101, int(36 + 10 * t)))
+            painter.setPen(Qt.PenStyle.NoPen)
             painter.drawRoundedRect(rect, 8.0, 8.0)
+            # Left coral accent bar
+            bar = QRectF(rect.left(), rect.top() + 7, 3.0, rect.height() - 14)
+            painter.setBrush(QColor(ACCENT_CORAL))
+            painter.drawRoundedRect(bar, 1.5, 1.5)
         elif t > 0.01:
-            painter.setBrush(QColor(220, 38, 38, int(36 * t)))
-            painter.setPen(QPen(QColor(239, 68, 68, int(65 * t)), 1.0))
+            painter.setBrush(QColor(36, 40, 45, int(210 * t)))
+            painter.setPen(Qt.PenStyle.NoPen)
             painter.drawRoundedRect(rect, 8.0, 8.0)
 
         painter.end()
@@ -330,10 +354,10 @@ class NavButton(QPushButton):
             badge_p.setRenderHint(QPainter.RenderHint.Antialiasing)
             pill_w = max(28, 12 + len(self._badge_text) * 6)
             pill_rect = QRectF(rect.right() - pill_w - 8, (rect.height() - 18) / 2, pill_w, 18)
-            badge_p.setBrush(QColor(220, 38, 38, 210))
-            badge_p.setPen(Qt.PenStyle.NoPen)
+            badge_p.setBrush(QColor(255, 138, 101, 42))
+            badge_p.setPen(QPen(QColor(255, 138, 101, 140), 1.0))
             badge_p.drawRoundedRect(pill_rect, 9.0, 9.0)
-            badge_p.setPen(QColor("#ffffff"))
+            badge_p.setPen(QColor(ACCENT_CORAL))
             font = badge_p.font()
             font.setPointSize(8)
             font.setBold(True)
@@ -343,7 +367,7 @@ class NavButton(QPushButton):
 
 
 class HoverButton(QPushButton):
-    """Action button with smooth 160ms background and border hover transition."""
+    """Action button with #24282D surface or #FF8A65 coral primary fill and 160ms hover."""
 
     def __init__(self, text: str = "", primary: bool = False, parent: QWidget | None = None) -> None:
         super().__init__(text, parent)
@@ -354,9 +378,10 @@ class HoverButton(QPushButton):
         self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._anim.valueChanged.connect(self._on_anim_value)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        fg = "#111418" if primary else "#F5F5F5"
         self.setStyleSheet(
-            "QPushButton { background: transparent; border: none; padding: 8px 14px; "
-            "color: #f8fafc; font-weight: 600; font-size: 12px; }"
+            f"QPushButton {{ background: transparent; border: none; padding: 8px 14px; "
+            f"color: {fg}; font-weight: 600; font-size: 12px; }}"
         )
 
     def _on_anim_value(self, value: float) -> None:
@@ -384,11 +409,16 @@ class HoverButton(QPushButton):
         t = self._hover_progress
 
         if self._primary:
-            bg = QColor(int(215 - 22 * t), int(38 - 10 * t), int(38 - 10 * t), 235)
-            border = QColor(248, 113, 113, int(140 + 80 * t))
+            bg = QColor(255, int(138 + 18 * t), int(101 + 18 * t), 245)
+            border = QColor(255, 138, 101, 255)
         else:
-            bg = QColor(int(36 + 22 * t), int(20 + 10 * t), int(25 + 12 * t), 220)
-            border = QColor(239, 68, 68, int(65 + 95 * t))
+            bg = QColor(int(36 + 10 * t), int(40 + 10 * t), int(45 + 10 * t), 235)
+            border = QColor(
+                255,
+                int(255 - (255 - 138) * t),
+                int(255 - (255 - 101) * t),
+                int(24 + 140 * t),
+            )
 
         painter.setBrush(bg)
         painter.setPen(QPen(border, 1.0))
@@ -398,12 +428,12 @@ class HoverButton(QPushButton):
 
 
 class AnimatedToggleSwitch(QAbstractButton):
-    """Smooth 180ms animated ON/OFF pill switch for Protection Status."""
+    """Smooth 180ms animated ON/OFF pill switch with coral accent when enabled."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setCheckable(True)
-        self.setFixedSize(64, 30)
+        self.setFixedSize(62, 30)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._knob_pos = 0.0
         self._anim = QVariantAnimation(self)
@@ -434,29 +464,17 @@ class AnimatedToggleSwitch(QAbstractButton):
         rect = QRectF(self.rect()).adjusted(1, 1, -1, -1)
         t = self._knob_pos
 
-        r = int(55 + (220 - 55) * t)
-        g = int(42 + (38 - 42) * t)
-        b = int(48 + (38 - 48) * t)
-        painter.setBrush(QColor(r, g, b, 240))
-        painter.setPen(QPen(QColor(239, 68, 68, int(80 + 130 * t)), 1.2))
+        r = int(45 + (255 - 45) * t)
+        g = int(49 + (138 - 49) * t)
+        b = int(56 + (101 - 56) * t)
+        painter.setBrush(QColor(r, g, b, 245))
+        painter.setPen(QPen(QColor(255, 138, 101, int(45 + 170 * t)), 1.0))
         painter.drawRoundedRect(rect, rect.height() / 2, rect.height() / 2)
 
-        # Label inside pill
-        painter.setPen(QColor("#ffffff"))
-        font = painter.font()
-        font.setPointSize(8)
-        font.setBold(True)
-        painter.setFont(font)
-        if t > 0.5:
-            painter.drawText(QRectF(8, 0, 28, self.height()), Qt.AlignmentFlag.AlignCenter, "ON")
-        else:
-            painter.drawText(QRectF(self.width() - 36, 0, 28, self.height()), Qt.AlignmentFlag.AlignCenter, "OFF")
-
-        # Sliding circular knob
         knob_d = rect.height() - 6
         x = rect.left() + 3 + t * (rect.width() - knob_d - 6)
         y = rect.top() + 3
-        painter.setBrush(QColor("#ffffff"))
+        painter.setBrush(QColor("#111418" if t > 0.5 else "#F5F5F5"))
         painter.setPen(Qt.PenStyle.NoPen)
         painter.drawEllipse(QRectF(x, y, knob_d, knob_d))
 
@@ -465,13 +483,19 @@ def make_card(hero: bool = False, subcard: bool = False) -> HoverCard:
     return HoverCard(hero=hero, subcard=subcard)
 
 
-def make_icon(kind: str, color: str = "#e2e8f0", size: int = 18) -> QIcon:
-    """Create crisp vector QIcon primitives without external icon packs."""
+def make_icon(kind: str, color: str = "#A6A9AD", size: int = 18) -> QIcon:
+    """Create crisp vector QIcon primitives (no emoji icons)."""
     pm = QPixmap(size, size)
     pm.fill(Qt.GlobalColor.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    pen = QPen(QColor(color), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+    pen = QPen(
+        QColor(color),
+        1.6,
+        Qt.PenStyle.SolidLine,
+        Qt.PenCapStyle.RoundCap,
+        Qt.PenJoinStyle.RoundJoin,
+    )
     p.setPen(pen)
     s = float(size)
 
@@ -494,6 +518,10 @@ def make_icon(kind: str, color: str = "#e2e8f0", size: int = 18) -> QIcon:
         p.drawEllipse(QRectF(s * 0.15, s * 0.15, s * 0.70, s * 0.70))
         p.drawLine(QPointF(s * 0.15, s * 0.5), QPointF(s * 0.85, s * 0.5))
         p.drawEllipse(QRectF(s * 0.34, s * 0.15, s * 0.32, s * 0.70))
+    elif kind == "list":
+        for y in (0.28, 0.50, 0.72):
+            p.drawPoint(QPointF(s * 0.20, s * y))
+            p.drawLine(QPointF(s * 0.34, s * y), QPointF(s * 0.82, s * y))
     elif kind == "lock":
         p.drawRoundedRect(QRectF(s * 0.22, s * 0.45, s * 0.56, s * 0.40), 2, 2)
         path = QPainterPath()
@@ -502,7 +530,12 @@ def make_icon(kind: str, color: str = "#e2e8f0", size: int = 18) -> QIcon:
         p.drawPath(path)
     elif kind == "video":
         p.drawRoundedRect(QRectF(s * 0.12, s * 0.25, s * 0.54, s * 0.50), 2.5, 2.5)
-        tri = QPolygonF([QPointF(s * 0.66, s * 0.42), QPointF(s * 0.88, s * 0.30), QPointF(s * 0.88, s * 0.70), QPointF(s * 0.66, s * 0.58)])
+        tri = QPolygonF([
+            QPointF(s * 0.66, s * 0.42),
+            QPointF(s * 0.88, s * 0.30),
+            QPointF(s * 0.88, s * 0.70),
+            QPointF(s * 0.66, s * 0.58),
+        ])
         p.drawPolygon(tri)
     elif kind == "settings":
         p.drawEllipse(QRectF(s * 0.34, s * 0.34, s * 0.32, s * 0.32))
@@ -513,7 +546,11 @@ def make_icon(kind: str, color: str = "#e2e8f0", size: int = 18) -> QIcon:
         p.drawPoint(QPointF(s * 0.5, s * 0.31))
     elif kind == "play":
         p.setBrush(QColor(color))
-        tri = QPolygonF([QPointF(s * 0.32, s * 0.22), QPointF(s * 0.78, s * 0.50), QPointF(s * 0.32, s * 0.78)])
+        tri = QPolygonF([
+            QPointF(s * 0.32, s * 0.22),
+            QPointF(s * 0.78, s * 0.50),
+            QPointF(s * 0.32, s * 0.78),
+        ])
         p.drawPolygon(tri)
 
     p.end()
