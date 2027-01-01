@@ -34,6 +34,9 @@ def test_tray_state_toggle(qapp):
     tray.update_enabled_state(False)
     assert "Disabled" in tray._status_action.text()
     assert "Enable" in tray._toggle_action.text()
+    tray.hide()
+    tray.deleteLater()
+    qapp.processEvents()
 
 
 def test_register_native_host_rejects_invalid_id():

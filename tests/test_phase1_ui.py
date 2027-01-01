@@ -54,13 +54,17 @@ def test_video_window_missing_file_and_dedup(qapp, tmp_path: Path):
     assert "interruption_cooldown" in events
 
 
-def test_video_window_end_of_media_and_error(qapp, tmp_path: Path):
+def test_video_window_end_of_media_and_error(qapp, tmp_path: Path, monkeypatch):
     logger = DiagnosticLogger(data_dir=tmp_path)
     win = FocusVideoWindow(logger=logger)
 
-    # Create a dummy file to exercise playback state transitions
+    # Create a dummy file to exercise playback state transitions without spawning FFmpeg on fake bytes
     dummy_mp4 = tmp_path / "sample.mp4"
     dummy_mp4.write_bytes(b"not-a-real-mp4")
+
+    monkeypatch.setattr(win._media_player, "play", lambda: None)
+    monkeypatch.setattr(win._media_player, "stop", lambda: None)
+    monkeypatch.setattr(win._media_player, "setSource", lambda _url: None)
 
     opened = win.trigger(str(dummy_mp4), domain="example.com")
     assert opened is True
@@ -69,7 +73,6 @@ def test_video_window_end_of_media_and_error(qapp, tmp_path: Path):
     win._on_media_status_changed(QMediaPlayer.MediaStatus.EndOfMedia)
     qapp.processEvents()
     assert win._stack.currentWidget() is win._card_container
-    assert win._media_player.source().isEmpty()
     assert "Return to Previous Task" in win._return_btn.text()
     assert any(e["event"] == "playback_finished" for e in logger.get_recent())
 

@@ -10,7 +10,8 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QCoreApplication, QTimer
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication
 
 from missionguard.config import AppSettings, ConfigStore, DiagnosticLogger
 from missionguard.ipc import IpcServer, send_ipc_message
@@ -23,9 +24,9 @@ from native_host.native_host import (
 
 @pytest.fixture(scope="session")
 def qcore():
-    app = QCoreApplication.instance()
+    app = QApplication.instance()
     if app is None:
-        app = QCoreApplication([])
+        app = QApplication([])
     return app
 
 
